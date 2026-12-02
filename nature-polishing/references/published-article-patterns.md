@@ -48,9 +48,8 @@ Results sections usually work best as an evidence ladder:
 5. mechanism, interpretation or diagnostic analysis
 6. scale-up, generalization or real-world application
 
-Each Results paragraph should begin with the question or test, then report the
-observation, then give the quantitative or comparative support. Interpretation
-should be brief unless the paragraph is explicitly bridging into Discussion.
+Quantify the decisive comparisons and explain the test where the reader needs
+it to interpret the observation.
 
 ## Discussion pattern
 
@@ -74,8 +73,7 @@ Nature-style conclusions are compact. They usually combine:
 3. the scale or application implied by the work
 4. one boundary condition, if the claim could otherwise overreach
 
-Polishing rule: remove new data from conclusions. Preserve confidence, but add
-scope control.
+Ground the conclusion in findings already reported in the paper.
 
 ## Title pattern
 
@@ -105,13 +103,10 @@ split it or subordinate one job.
 
 ## Overclaim checks from article patterns
 
-Flag and soften claims when:
+Check what the evidence supports if:
 
 - a laboratory or simulation result is written as an immediate field-wide solution
 - a single material, model or system is described as universally applicable
 - correlation is rewritten as mechanism
 - a comparison lacks a fair baseline
 - a future application is stated as an achieved outcome
-
-Good Nature-leaning prose can be ambitious, but the ambition must be attached to
-evidence, scale and boundary.

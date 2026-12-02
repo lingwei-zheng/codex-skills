@@ -81,11 +81,11 @@ If a story excites the editor but makes review logic hard to inspect, it is hype
 
 ## 2. Context-Content-Conclusion at Every Scale
 
-Use C-C-C recursively:
+Use context, content and conclusion to locate a missing step at the relevant scale:
 
 - Paper: Introduction gives context, Results provide content, Discussion delivers conclusion.
 - Abstract: broad context, specific gap, approach/results, conclusion/implication.
-- Paragraph: first sentence orients, middle advances, final sentence lands.
+- Paragraph: use the [reader understanding check](../../shared/manuscript-style-and-structure.md#reader-understanding-check) when the reasoning is hard to follow.
 - Figure: title states the conclusion, panels provide the evidence, legend clarifies the test.
 
 If a reader asks "Why am I being told this?", context is missing. If they ask "So what?", conclusion is missing.

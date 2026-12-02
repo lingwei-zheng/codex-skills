@@ -11,9 +11,11 @@ clear, concise, evidence-led English; the user's journal/style takes precedence.
 ## Scope and Workflow
 
 1. Use `formal-polish` by default. Identify the section's job and revise the
-   smallest coherent unit. Repair local argument order before sentence style.
-2. For tone or section-organization decisions, use the shared
-   [manuscript style and structure](../shared/manuscript-style-and-structure.md).
+   smallest coherent unit.
+2. Before sentence-level polishing, apply the shared
+   [reader understanding check](../shared/manuscript-style-and-structure.md#reader-understanding-check)
+   to the requested passage. Repair gaps in definitions, purpose and logical
+   progression; use the same reference for tone and section organization.
    Load other references only for the identified problem (table below).
    For Chinese-to-English work, reconstruct propositions and logical relations
    rather than translating clause by clause.
@@ -57,7 +59,7 @@ user explicitly enables grammar-error mode in the same request.
 
 | Need | Reference |
 |---|---|
-| Author-side style and section organization | `../shared/manuscript-style-and-structure.md` |
+| Reader understanding, author-side style and section organization | `../shared/manuscript-style-and-structure.md` |
 | Argument repair | `references/writing-strategy.md` |
 | Optional Nature article patterns | `references/published-article-patterns.md` |
 | Phrase-level and rhetorical moves | `references/section-moves.md` |

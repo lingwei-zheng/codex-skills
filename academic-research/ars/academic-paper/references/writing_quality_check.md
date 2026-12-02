@@ -119,10 +119,8 @@ An Introduction roadmap is optional unless the user or venue requires it. Retain
 - **Why**: Real analysis doesn't always decompose into trios. Two strong points beat three padded ones
 - **Fix**: Use as many points as the evidence warrants. 2 is fine. 5 is fine. Don't pad to 3
 
-### Uniform Paragraph Length
-- **Pattern**: All paragraphs are approximately the same length (150-200 words each)
-- **Why**: Natural writing has paragraph length variation. Short paragraphs for emphasis, longer ones for complex arguments
-- **Fix**: Vary paragraph length. A 2-sentence paragraph after a 10-sentence paragraph creates rhythm
+### Paragraph Length
+- Expand a step the reader needs help following. Trim a sentence that only restates a point the paragraph has already made.
 
 ### Synonym Cycling
 - **Pattern**: Using 3+ different synonyms for the same concept within one paragraph to avoid repetition

@@ -13,6 +13,11 @@ minimal-paper project, narrative belongs in `paper/writing_outline.md`, facts in
 `paper/methods_results.md`, settings in the active configuration. Update only
 affected fields; do not create another ledger or a full card for a local edit.
 
+Before substantive reframing, recover the author's question and tentative
+interpretation from existing materials. In the working record, distinguish
+author-stated reasoning from agent-proposed alternatives; expectations may
+remain open.
+
 | Preserve when relevant | Content |
 |---|---|
 | Question, contribution, fair arena | Leading advantage; state `candidate`, `supported` or `needs-reframing`; task/comparator/metrics/population/scale/budget |
@@ -109,9 +114,10 @@ finding must not become this study's finding. Preserve supported strength in
 both directions; use evidence, not a universal verb ranking.
 
 Ordinary reordering/emphasis/qualifier removal needs no sentence-level approval.
-Surface material scientific changes under existing rules. Unsupported factual
-assertions need support/attribution, omission if nonessential, or a material-gap
-note; adding `may` supplies no evidence.
+Present consequential changes to assumptions, interpretation or claim scope
+together with their evidence and any unresolved author decision under existing
+rules. Unsupported factual assertions need support/attribution, omission if
+nonessential, or a material-gap note; adding `may` supplies no evidence.
 
 When results or claim scope change, reconcile all abstract languages, title and
 conclusion with the current body/evidence. If a dependent section is outside

@@ -16,10 +16,6 @@ contribution selection, evidence integrity and claim-preserving revision.
 - Use theory and prior studies where they establish a premise, explain a
   disagreement or help interpret a finding. Compare the study directly with
   the closest prior work so readers can identify the knowledge it adds.
-- Distinguish the concept under study from the measure used to represent it.
-  Define the measure and any shortened label at first use. Use meaningful
-  category names alongside numerical cutoffs where helpful. When a comparison
-  changes, name the groups or measures so the reader can follow the shift.
 - Keep the English natural when shortening a sentence. Retain the nouns,
   articles, prepositions and scope phrases that make its meaning precise.
   State directly where, to whom and at what scale a result applies when those
@@ -28,6 +24,38 @@ contribution selection, evidence integrity and claim-preserving revision.
   the reader encounters it. Distinguish a plausible explanation from a
   demonstrated cause. See the [defensive-phrasing guide](../nature-polishing/references/defensive-phrasing.md)
   for judging repeated caveats.
+
+## Reader Understanding Check
+
+Before polishing sentences, read in the intended audience's order. At each new
+concept, analytical step or paragraph, ask: **What is it? Why is it needed here?
+How does it follow from what came before?** Judge from what the preceding text
+has established; a later definition cannot supply an earlier missing premise.
+For a local edit, use the supplied context and keep repairs within scope.
+
+- Establish the central question early. If a paragraph is hard to follow, ask
+  what readers know on entry, what the passage adds and why it matters here.
+  A Results paragraph can open with the finding when the comparison is clear.
+  Add an explanation or transition only where the reader needs one.
+- Distinguish the concept under study from its measure. Define unfamiliar
+  measures and shortened labels at first use, including the numerator and
+  denominator when a proportion could be ambiguous. Use meaningful category
+  names alongside cutoffs where helpful; name the groups or measures when a
+  comparison changes.
+- Explain analytical operations in a followable order: inputs and observation
+  units, classification or processing, aggregation, then the comparison or
+  outcome. Introduce operations and symbols before the equations that use them.
+  Give the supported purpose of consequential design choices; repeating a rule
+  does not explain its rationale. Resolve missing factual support from existing
+  evidence or flag the specific gap.
+- Where interacting concepts remain difficult to follow, use a brief example
+  or conceptual illustration. Add a separate section or figure only when it
+  materially improves understanding within the requested scope.
+
+For a whole manuscript, an optional skim of the title, abstract, main figures
+and tables, and their captions can reveal a gap. Could a reader in a neighbouring
+field identify the question, the decisive comparison or evidence, and what the
+findings mean together? Revise the item where the reader loses the thread.
 
 ## Section Functions
 

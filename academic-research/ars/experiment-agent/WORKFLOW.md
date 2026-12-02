@@ -86,6 +86,8 @@ authorized checks can continue. Do not create a replacement protocol.
 
 This workflow supplies execution and verification procedures. For simulation
 or estimator work, read `references/simulation-method-validation.md`.
+For planning or validation, apply the claim-verification section of
+`../../references/selective-quality-control.md`.
 For paper-facing evidence organization, use
 `../../../shared/advantage-led-research-narrative.md` only when writing is in scope.
 

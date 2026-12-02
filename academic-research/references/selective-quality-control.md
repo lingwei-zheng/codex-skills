@@ -1,8 +1,7 @@
 # Selective Quality Control
 
-Use this reference for reading plans, paper outlines, drafting, revision, and
-submission preparation. It adapts quality control to the current research stage
-instead of treating every task as a full audit.
+Use this reference for research planning, validation, reading and writing.
+Apply the sections relevant to the task and research stage.
 
 ## Reading Scope
 
@@ -37,10 +36,31 @@ Calibrate severity to field norms and consequence:
 - `repair` when it could materially alter interpretation or credibility;
 - `note` for optional extensions and reporting preferences.
 
+## Claim Verification
+
+Set observable verification criteria from the scientific specification before
+a new analysis. For existing results, identify the checks actually performed
+without implying they were prespecified.
+
+Trace load-bearing claims through the figure or estimate to its source/version,
+sample and denominator, measure, units and uncertainty where relevant. Reuse
+existing evidence records. Read decisive source passages and actual command
+outputs; handoffs should retain source locators, not just successive summaries.
+Report what each check establishes and any untested condition that could change
+the conclusion. A successful run, matching exports or passing test supports only
+the property checked.
+
+For a new or changed pivotal calculation, use an independently derived small
+case, trusted reference or direct check of source data as appropriate. Repeating
+the implementation's assumptions in a test, or obtaining agreement from another
+model, does not independently validate the claim. Scale checks to the affected
+claim; reuse valid prior verification for unchanged work.
+
 ## Skeleton-First Drafting
 
-Before full prose, read `../../shared/advantage-led-research-narrative.md` and
-make a compact narrative brief:
+For a new or substantially reorganized manuscript, read
+`../../shared/advantage-led-research-narrative.md` and reuse or develop a compact
+narrative brief:
 
 | Leading advantage | Winning arena | Decisive evidence | Conditions where it matters | Non-story material |
 |---|---|---|---|---|
@@ -131,17 +151,20 @@ Report only:
 - material gaps or blocking defects, not speculative reviewer attacks;
 - local changes made;
 - deferred checks and their triggers;
-- any central claim drift requiring author confirmation.
+- material scientific choices or claim changes, their evidence, and unresolved
+  author decisions under existing approval rules.
 
 ## Claim Preservation In Revision
 
-Use the shared narrative protocol's Revision Invariants on touched central
-claims: preserve numbers/units, direction/negation, comparison conditions,
-uncertainty, causal meaning, scope and citation ownership. Foregrounding a
-supported advantage is ordinary editing; a material scientific change follows
-existing author-decision rules. Removing redundant qualifiers is not itself
-claim drift. Do not add a per-sentence approval gate or a universal verb ranking.
+Apply the shared [Revision Invariants](../../shared/advantage-led-research-narrative.md#revision-invariants)
+to touched claims and the existing [approval rules](execution-and-approval.md)
+to author decisions. Presentation quality, source support, execution completion
+and reproducibility remain separate checks.
 
-Missing factual support requires evidence, attribution, omission or an explicit
-material gap. A hedge cannot substitute for evidence. Presentation quality,
-source support, execution completion and reproducibility remain separate checks.
+## Understanding Checks
+
+For requested mentoring or review rehearsal, ask the author to explain a central
+comparison, figure or alternative interpretation before giving feedback. Resolve
+gaps using the underlying evidence, then invite a fresh explanation. Keep this
+within the requested learning scope; routine analysis, editing and delivery do
+not acquire a quiz or a new approval gate.

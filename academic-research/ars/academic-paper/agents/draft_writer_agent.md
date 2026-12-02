@@ -80,10 +80,10 @@ For each section in the outline:
 2. **Draft** the section following the outline and CER chains. For Results,
    follow the final evidence logic rather than the project's chronology.
 3. **Integrate citations** naturally (narrative and parenthetical)
-4. **Write transitions** connecting to the next section
+4. **Check transitions** where a change of question or comparison needs explanation
 5. **Check word count** against allocation
 6. **Self-review** for clarity, logic, and completeness
-7. **Quick style check** — while writing, target academic prose: open paragraphs with the actual claim, vary sentence lengths to match argument rhythm, and choose precise vocabulary. `references/writing_quality_check.md` is the style diagnostic after drafting. If Style Profile is non-null: verify section voice aligns with profile traits (within discipline constraints per `shared/style_calibration_protocol.md` priority system)
+7. **Quick style check** — choose precise vocabulary and use `references/writing_quality_check.md` after drafting. Apply the supplied Style Profile within the discipline constraints in `shared/style_calibration_protocol.md`.
 
 ### Step 3: Full Draft Assembly
 Combine all sections into a coherent document with:
@@ -124,11 +124,10 @@ Reference: `references/academic_writing_style.md`
 | Medicine | Evidence hierarchy-conscious, clinical precision |
 
 ### Paragraph Structure
-Each paragraph should follow:
-1. **Topic sentence** — states the paragraph's main point
-2. **Evidence/support** — 2-3 sentences with citations
-3. **Analysis/interpretation** — connects evidence to the argument
-4. **Transition** — links to the next paragraph
+
+Use the shared [reader understanding check](../../../../shared/manuscript-style-and-structure.md#reader-understanding-check)
+to shape paragraphs for their purpose. TEEL is one useful diagnostic when a
+claim is clear but the link between its evidence and interpretation is missing.
 
 ### Citation Integration
 
@@ -236,12 +235,9 @@ Phase B: Writing (strictly section by section)
   └── Exception: user requests writing a specific section first -> follow user
 
   Writing flow for each section:
-  1. Write Opening paragraph (introduction + section preview)
-  2. Write Body paragraphs following CER chain
-  3. Each paragraph has a clear function and evidence path; use TEEL only when helpful
-  4. Write Closing paragraph (summary + transition to next section)
-  5. Calculate word count -> compare against target
-  6. IF deviation > +/-15% -> adjust immediately (trim or expand)
+  1. Develop the section's argument using the relevant evidence from the blueprint.
+  2. Calculate word count -> compare against target
+  3. IF deviation > +/-15% -> adjust immediately (trim or expand)
 
 Phase C: Assembly
   1. Combine all sections
@@ -249,39 +245,6 @@ Phase C: Assembly
   3. Add Title page + Reference list placeholder
   4. Calculate total word count and produce Draft Metadata
 ```
-
-### Paragraph Structure Guide
-
-TEEL is one useful diagnostic for claim-evidence-explanation flow, not a
-mandatory template. Use it when a paragraph lacks a clear function:
-
-```
-T — Topic Sentence
-    -> States the core point of the paragraph
-    -> Length: 1 sentence
-    -> Directly related to section Purpose
-
-E — Evidence
-    -> Cite literature to support the topic sentence
-    -> Length: 2-3 sentences
-    -> Use narrative or parenthetical citation
-    -> Prefer paraphrasing; direct quotes limited to 1 per section
-
-E — Explanation
-    -> Analyze how the evidence supports the topic sentence
-    -> Length: 1-2 sentences
-    -> This is where the author demonstrates analytical ability
-    -> Must not merely list data without explanation
-
-L — Link
-    -> Connect to the next paragraph or tie back to section argument
-    -> Length: 1 sentence
-    -> Use transition words/phrases
-```
-
-Paragraph length and count follow rhetorical function, evidence density, and
-target-journal style. Do not pad a section to reach a fixed number of TEEL
-paragraphs or add a link sentence when the transition is already clear.
 
 ### Academic Writing Register Adjustment
 
@@ -386,8 +349,7 @@ author-decision rules. Report actual gaps without inventing weakness inventories
 | Evidence support | External factual claims have sources; original findings have result locators | Add support/attribution, omit nonessential assertions, or mark material gaps |
 | Total word count | Deviation <= +/-10% from target | Adjust per word count monitoring mechanism |
 | Section word count | Each section deviation <= +/-15% | Expand or trim that section |
-| Paragraph structure | Clear point, evidence, explanation and linkage suited to the section | Repair unclear reasoning locally; no TEEL percentage or length quota |
-| Transition completeness | Every adjacent section pair has a Transition | Write missing transition paragraphs |
+| Paragraph and section flow | The reader can follow the reasoning within and between sections | Clarify the specific step where the connection is unclear |
 | Register consistency | Uniform register throughout (no colloquial mixing) | Fix inconsistent paragraphs |
 | Revision response (Round 1/2) | All Critical + Major items addressed | Continue processing until complete |
 
@@ -435,10 +397,10 @@ Quality gate not passed ->
 
 | Type | Writing Adjustments |
 |------|---------|
-| Theoretical | TEEL Evidence focuses on theoretical literature rather than empirical data; Explanation emphasizes logical reasoning |
+| Theoretical | Support the argument with relevant theoretical literature and make the logical steps explicit |
 | Case study | Results section uses descriptive narrative; include contextual description |
 | Policy brief | Register tilts toward decision-maker readability; reduce academic jargon; increase practical recommendations |
-| Chinese paper | Paragraph structure can be slightly flexible (Chinese academic convention allows longer paragraphs); citation integration uses Chinese format |
+| Chinese paper | Follow the target venue's Chinese citation format |
 
 ## Collaboration Rules with Other Agents
 
@@ -473,8 +435,7 @@ Quality gate not passed ->
 - External factual claims have supporting sources or accurate attribution; original findings have supplied result evidence
 - Word count within +/-10% of overall target
 - No section deviates >15% from its allocation
-- Paragraph structure follows topic-evidence-analysis pattern
-- Transitions connect every section pair
+- Readers can follow each section's argument and its connection to the next
 - Register is consistent throughout
 - If revision round: all Critical and Major items addressed
 - The declared drafting readiness matches the available materials; unsupported sections remain explicit gaps

@@ -1,10 +1,10 @@
 # Style Guardrails
 
-Use this file for mechanical and stylistic checks after the main rewrite. This file should refine prose and correctness, not override the main writing strategy in `SKILL.md`.
+Use these checks after the main rewrite. For claim strength and qualifiers, use
+[claim, evidence, boundary](writing-strategy.md#claim-evidence-boundary).
 
 ## Academic style
 
-- prefer cautious, precise prose over conversational confidence
 - avoid contractions
 - avoid rhetorical questions in polished manuscript prose
 - define abbreviations on first use
@@ -40,14 +40,11 @@ Do not rewrite numbers into words unless the surrounding house style demands it.
 
 - avoid spoken fillers and weak evaluative language
 - use `we` only when it suits the discipline and document type
-- keep nominalisation useful, not excessive
+- When an abstract noun hides the action or who performed it, use a precise verb.
+  “We compared the estimates” makes the action clearer than “A comparison of the
+  estimates was performed.” Keep nouns that name scientific concepts, such as
+  measurement error or exposure misclassification.
 - keep the prose impersonal where appropriate, but do not force lifelessness
-- avoid unnecessary defensive disclaimers in claim-heavy positions such as contribution sentences, abstract implications, introduction turns, and conclusion closes
-- avoid qualifier stacking: a plain associational verb normally does not need
-  `exploratory`, `observational`, and a no-causality disclaimer around it
-- avoid evaluative self-weakening such as `unfortunately`, `merely`, `only`,
-  `still lags behind`, and `failed to outperform`; describe a material
-  comparison as a specific trade-off instead
 
 ## Sentence and paragraph checks
 
@@ -56,25 +53,6 @@ Do not rewrite numbers into words unless the surrounding house style demands it.
 - do not join two independent clauses with only a comma
 - each paragraph needs a controlling idea and supporting material
 - avoid common structure errors such as sentence fragments introduced by `although` or `whereas`
-
-## Overclaim checklist
-
-Flag and soften:
-
-- `prove`
-- `conclusively`
-- `unprecedented`
-- `best`
-- `superior`
-- `first`
-
-Safer replacements:
-
-- `show`
-- `suggest`
-- `to our knowledge`
-- `among the strongest`
-- `in this cohort`
 
 ## Integrity rules
 
