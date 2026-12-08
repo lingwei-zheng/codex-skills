@@ -10,18 +10,15 @@ and existing project documents. Do not assume conversation history transfers.
 
 ## Initialize Only What Is Needed
 
-Before creating directories, read `references/research-project-tree.md`.
-Use `minimal-paper` for a single analysis flow: `analysis/`, `results/` and
-three governance documents under `paper/`, specified in
-`references/minimal-paper-project.md`. Use an expanded structure only when
-existing branches, archives, manuscript versions or reviewer packages need it,
-or the user requests it.
+Use the canonical [project tree](references/research-project-tree.md) for
+`minimal-paper`. Initialize `analysis/`, `results/` and `paper/`, including the
+three [governance documents](references/minimal-paper-project.md) under `paper/`.
+Create `data/`, `slides/` and on-demand subdirectories only when needed.
 
 Respect existing conventions and raw data. Read legacy TODO/HANDOFF/logs for
-continuity without extending them as a new default. Do not recreate deleted
-`configs/`, `output/`, `notes/` or nested manuscript folders from old templates.
-Add `.codex/project.yaml` only for non-standard paths that cannot be inferred;
-it is a path index, not a log.
+continuity. Use an expanded structure only when an existing project needs it or
+the user requests it. Use `.codex/project.yaml` solely as a path index, and
+create it only when Word export, a journal reference or non-standard paths need it.
 
 ## Resume
 
@@ -44,12 +41,14 @@ approval gates.
 
 ## End a Work Block
 
-Keep artifacts in the active results directory. Run the project validation
-command when available and record the verdict. Update only documents affected
-by material changes, preserving the project's language and terminology; README
-remains the short entry point with active commands. Update the path map only
-when paths change. Archive only on request or for a reproducible submission
-checkpoint; use `references/naming-and-archiving.md` when naming or archiving.
+Keep generated outputs in `results/`. Run the project validation command when
+available and record the current verdict in `results/validation.md` and/or
+`results/validation.json`. Update only documents affected by material changes.
+Preserve the project's language and terminology, keep active commands in
+`README.md`, and update the path index only when paths change.
+Use `results/archive/` on request or for a reproducible submission checkpoint
+and `paper/review/rounds/` for preserved review rounds. Follow the
+[naming and archiving protocol](references/naming-and-archiving.md).
 
 ## Preservation and References
 
@@ -57,10 +56,10 @@ Raw source data is immutable. Do not hand-edit generated registries/private
 schemas. Preserve checkpoints, figure-workflow folders and skill-owned archives.
 A second active analysis route must update the entry point/governance documents.
 
-- `references/project-yaml-template.yaml`: optional non-standard path index.
-- `references/archived-run-readme-template.md`: archive provenance.
-- `references/analysis-log-template.md` and
-  `references/manuscript-log-template.md`: existing legacy expanded profiles only.
+- [Project YAML template](references/project-yaml-template.yaml) for the optional path index.
+- [Archived run README template](references/archived-run-readme-template.md) for archive provenance.
+- [Analysis log](references/analysis-log-template.md) and [manuscript log](references/manuscript-log-template.md)
+  templates for existing legacy expanded profiles only.
 
 Deliver the initialized structure, reconstructed state or concise handoff the
 user requested, identifying source files and validation status. Recommend a

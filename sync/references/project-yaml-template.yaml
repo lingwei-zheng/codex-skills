@@ -1,9 +1,10 @@
+# Copy to .codex/project.yaml only when Word export, a journal reference, or non-standard paths need an index.
 version: 1
 
 project:
   name: ""
   root: "."
-  profile: "minimal-paper" # minimal-paper or expanded
+  profile: "minimal-paper" # use expanded for an existing expanded layout
 
 paths:
   analysis_dir: "analysis"
@@ -12,22 +13,18 @@ paths:
   methods_results: "paper/methods_results.md"
   research_assessment: "paper/research_assessment.md"
   writing_outline: "paper/writing_outline.md"
-  journal_reference: "" # optional; relative to project.root, e.g. ../others/journal_ai_reference.md
+  journal_reference: "" # optional path relative to project.root
   results_dir: "results"
-  validation_verdict: "results/representativeness_main_validation_v04.json"
+  validation_verdict: "results/validation.json"
+  manuscript:
+    current_pandoc_manuscript: "paper/manuscript.md"
+    source_of_truth: "paper/manuscript.md"
+    supplement: "paper/supplement.md"
+    bibliography: "paper/references.bib"
+    # Optional project overrides for the bundled Word export assets.
+    # reference_docx: ""
+    # docx_blank_line_filter: ""
 
 compatibility:
   optional_only: true
   preserve_other_skill_state: true
-  expanded_profile_paths:
-    configs_dir: "configs"
-    output_current: "output/current"
-    output_archived_runs: "output/archived_runs"
-    analysis_log: "notes/analysis_log.md"
-    manuscript_log: "notes/manuscript_log.md"
-    manuscript_current_dir: "paper/manuscript/current"
-    manuscript_versions_dir: "paper/manuscript/versions"
-    supplement_current_dir: "paper/supplement/current"
-    supplement_versions_dir: "paper/supplement/versions"
-    response_to_reviewers_dir: "paper/response_to_reviewers"
-  note: "Use this file only when paths cannot be inferred from the project tree."

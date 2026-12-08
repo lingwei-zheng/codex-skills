@@ -24,8 +24,25 @@ Notes:
 
 - The Mac installer skips `docx` because Codex already provides the built-in `Documents` capability there.
 - The Windows installer keeps `docx` available from this repository.
-- Both installers copy top-level skills and supported `nora/skills/*` sub-skills into `~/.codex/skills`.
+- Both installers copy top-level skills, supported `nora/skills/*` sub-skills, and `shared/` into `~/.codex/skills` when run from a separate clone.
+- In-place runs use the existing skill layout within `~/.codex/skills`.
 - Restart Codex after installation so it reloads the updated skills.
+
+## Antigravity Sync (Optional)
+
+Add `--with-antigravity` to the platform installer, or configure Antigravity on its own with the standalone script.
+
+| Platform or mode | Command |
+| --- | --- |
+| macOS | `./install-mac.sh --with-antigravity` |
+| Windows PowerShell | `.\install-windows.ps1 --with-antigravity` |
+| Standalone | `python3 scripts/install_antigravity.py` |
+
+- `~/.gemini/config/skills.json` registers the absolute path to `~/.codex/skills` (or `$CODEX_HOME/skills`) with exclusions for heavy-execution skills from [`antigravity/skills-exclude.json`](antigravity/skills-exclude.json).
+- `~/.gemini/config/plugins/codex-migrated/` contains the `zotero` skill and `rules/codex.md`, generated from [`shared/global-agent-instructions.md`](shared/global-agent-instructions.md).
+- `~/.gemini/GEMINI.md` gets a marked research and approval adaptation block alongside existing content.
+
+Use `--gemini-dir PATH` or `GEMINI_HOME` to choose a different configuration root. Install the MCP server and hooks using `codex-castor` on each machine and keep their configuration outside this repository.
 
 ## Routine Sync
 

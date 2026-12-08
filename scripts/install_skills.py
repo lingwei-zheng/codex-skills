@@ -15,7 +15,7 @@ PLATFORM_EXCLUDES = {
     "windows": set(),
 }
 
-EXCLUDED_PATH_PARTS = {"adapters"}
+EXCLUDED_PATH_PARTS = {"adapters", "antigravity", ".system"}
 
 
 def parse_args() -> argparse.Namespace:
@@ -39,6 +39,17 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=Path(os.environ.get("CODEX_HOME", "~/.codex")).expanduser(),
         help="Codex home directory. Defaults to $CODEX_HOME or ~/.codex.",
+    )
+    parser.add_argument(
+        "--with-antigravity",
+        action="store_true",
+        help="Also configure Antigravity skills.json, codex-migrated plugin, and GEMINI.md adaptation.",
+    )
+    parser.add_argument(
+        "--gemini-dir",
+        type=Path,
+        default=Path(os.environ.get("GEMINI_HOME", "~/.gemini")).expanduser(),
+        help="Antigravity/Gemini config root. Defaults to $GEMINI_HOME or ~/.gemini.",
     )
     return parser.parse_args()
 
@@ -76,17 +87,26 @@ def discover_skills(source_root: Path) -> dict[str, Path]:
     return discovered
 
 
+def same_path(a: Path, b: Path) -> bool:
+    return os.path.normcase(str(a.resolve())) == os.path.normcase(str(b.resolve()))
+
+
 def sync_skill(src: Path, dest: Path) -> None:
+    if same_path(src, dest):
+        print(f"In-place {src.name} ({dest})")
+        return
     if dest.exists():
         shutil.rmtree(dest)
     shutil.copytree(src, dest)
+    print(f"Installed {src.name} -> {dest}")
 
 
 def main() -> int:
     args = parse_args()
-    source_root = args.source_root.resolve()
-    codex_home = args.codex_home.resolve()
+    source_root = args.source_root.expanduser().resolve()
+    codex_home = args.codex_home.expanduser().resolve()
     skills_root = codex_home / "skills"
+    in_place = same_path(source_root, skills_root)
     skills_root.mkdir(parents=True, exist_ok=True)
 
     discovered = discover_skills(source_root)
@@ -95,9 +115,10 @@ def main() -> int:
     removed: list[str] = []
 
     for skill_name, src_dir in sorted(discovered.items()):
-        dest_dir = skills_root / skill_name
+        # Flattening nested skills in place would duplicate them on the next run.
+        dest_dir = src_dir if in_place else skills_root / skill_name
         if skill_name in excludes:
-            if dest_dir.exists():
+            if dest_dir.exists() and not same_path(src_dir, dest_dir):
                 shutil.rmtree(dest_dir)
                 removed.append(skill_name)
             print(f"Skipped {skill_name} for {args.platform}")
@@ -105,7 +126,25 @@ def main() -> int:
 
         sync_skill(src_dir, dest_dir)
         installed.append(skill_name)
-        print(f"Installed {skill_name} -> {dest_dir}")
+
+    shared_src = source_root / "shared"
+    shared_dest = skills_root / "shared"
+    if shared_src.is_dir():
+        if same_path(shared_src, shared_dest):
+            print(f"In-place shared -> {shared_dest}")
+        else:
+            if shared_dest.exists():
+                shutil.rmtree(shared_dest)
+            shutil.copytree(shared_src, shared_dest)
+            print(f"Synced shared -> {shared_dest}")
+
+    if args.with_antigravity:
+        scripts_dir = str(Path(__file__).resolve().parent)
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        from install_antigravity import install_antigravity
+
+        install_antigravity(source_root=source_root, codex_home=codex_home, gemini_dir=args.gemini_dir)
 
     if removed:
         print("")

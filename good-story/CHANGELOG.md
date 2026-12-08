@@ -6,6 +6,7 @@ All notable changes to `good-story` are tracked here.
 
 ### Added
 
+- `references/overclaim-calibration.md`: Interpretive Rewrites checks for observed versus fitted quantities and for unmeasured explanations in insight-led Discussion rewrites.
 - `.gitignore` and `.gitattributes` for release repository hygiene and binary asset handling.
 - `evals/mature-evidence-2026-06-02.md` to count Mature evidence separately from release-candidate evidence.
 - `evals/external-feedback-template.md` for non-author user or reviewer evidence.

@@ -17,7 +17,9 @@ Follow different counts when the user or journal supplies a template.
 
 ## Recommended Files
 
-Place outputs in the manuscript folder unless the user specifies another path.
+Use the path specified by the user. Otherwise, save reports to
+`paper/review/peer_review/` in a standard paper project, or to the manuscript
+folder when working outside that layout.
 Create only the files needed for the task:
 
 - `中文审稿报告.md`: Simplified Chinese working report.

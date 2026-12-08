@@ -57,6 +57,7 @@ Do not rewrite numbers into words unless the surrounding house style demands it.
 ## Integrity rules
 
 - do not invent references
+- tie each citation to the finding it supports: state what the cited study found, and where or in whom when that bounds the claim. When several sources share a sentence, confirm that each supports the whole statement; otherwise split the sentence so each clause carries its own source. Remove a source that supports none of the specific claims.
 - do not alter quantitative values unless correcting an obvious typo requested by the user
 - do not upgrade association to causation
 - do not weaken accurate association language merely to advertise that it is

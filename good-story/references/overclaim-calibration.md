@@ -48,6 +48,14 @@ Before accepting a story, ask:
 - What would a skeptical reviewer say is missing?
 - What word needs a qualifier?
 
+## Interpretive Rewrites
+
+Rewriting a Discussion to surface insight raises the risk of overclaiming. Check each interpretive sentence:
+
+- Name the quantity correctly. Distinguish an observed summary, such as a grouped or binned rate, from a fitted model estimate and from an analytic boundary. Do not attribute grouped observations to a fitted curve, and do not call a bin edge or a visible bend a threshold or change point unless one was estimated.
+- Keep unmeasured explanations conditional. Statements about a group's composition, residence, routines, or motives that the study did not measure follow the empirical sentence as `consistent with` or `one plausible explanation`. Do not introduce them with a connective such as `instead` or `therefore` that turns them into findings.
+- Delete the explanation as a test. The empirical sentence should still state the finding clearly; if it does not, the paragraph rests on speculation.
+
 ## Reviewer-Safe Rewrites
 
 Use this pattern:

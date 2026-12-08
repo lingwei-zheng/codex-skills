@@ -1,0 +1,15 @@
+{
+  "exclude": [
+    ".system",
+    ".git",
+    "antigravity",
+    "scripts",
+    "shared",
+    "docx",
+    "md-to-docx",
+    "academic-niceslides",
+    "engineering-figure-agent",
+    "xhs-search",
+    "drawio"
+  ]
+}

@@ -22,6 +22,19 @@ Rules:
   variant cannot change interpretation.
 - Flag unresolved term conflicts rather than silently choosing between
   substantively different meanings.
+- Name models, variables, and groups by what they contain, and check each label
+  against its usual meaning in the target readers' field. A label that denotes
+  something else there, such as `severity` for an exposure-level adjustment or
+  `schedule` for wave participation, invites misreading.
+- At first use, define heterogeneous categories by their membership, and state
+  scope when a common term could be read narrowly or broadly, for example
+  education `attended` versus `completed`.
+- Follow the measurement instrument for demographic and survey terms, such as
+  `gender` when the questionnaire asked for gender, rather than substituting a
+  neighbouring construct.
+- Place scope qualifiers such as `recorded`, `available`, or `self-reported`
+  where they change meaning: at definition, in missing-data statements, and in
+  denominators. Do not repeat them at every later mention.
 
 ## Claim-Strength Ledger
 
