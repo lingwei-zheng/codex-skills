@@ -4,7 +4,7 @@ Use this checklist when reviewing a skill folder.
 
 ## Structure
 
-- `SKILL.md` has only `name` and `description` in frontmatter.
+- `SKILL.md` has non-empty `name` and `description` and only supported optional fields.
 - File names are lowercase and hyphenated.
 - References are one level deep from `SKILL.md`.
 - The folder contains no unnecessary helper docs.

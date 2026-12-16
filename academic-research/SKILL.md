@@ -1,6 +1,6 @@
 ---
 name: academic-research
-description: Route literature reviews, research design, statistical simulation, method validation, experiment planning, paper drafting and revision, or a full research-to-paper workflow. Supports geography, GIScience and health geography when relevant.
+description: Plan studies, review literature, validate methods, run simulations or draft and revise papers. Use for research execution and multi-stage projects.
 ---
 
 # Academic Research
@@ -12,19 +12,24 @@ the references needed for the current decision; do not traverse the whole suite.
 
 | Main task | Entry |
 |---|---|
-| Choose or assess a research question | `../good-question/SKILL.md` |
+| Choose or refine a research question from a broad topic | `../good-question/SKILL.md` |
 | Organize existing evidence into a paper story | `../good-story/SKILL.md` |
 | Author-side assessment or journal strategy | `../academic-advisor/SKILL.md` |
 | Formal referee report | `../peer-review/SKILL.md` |
 | Polish or translate supplied prose | `../nature-polishing/SKILL.md` |
 | Literature review, systematic review, meta-analysis | `ars/deep-research/WORKFLOW.md` |
-| Outline, abstract, drafting, revision, citations, disclosure, format conversion | `ars/academic-paper/WORKFLOW.md` |
+| Markdown manuscript to Word | `../md-to-docx/SKILL.md` |
+| Inspect Word comments or tracked edits | `../docx/SKILL.md` |
+| Outline, abstract, drafting, revision, citations, disclosure, other format conversion | `ars/academic-paper/WORKFLOW.md` |
 | Experiment/study planning, simulation, method validation, statistical interpretation, reproducibility | `ars/experiment-agent/WORKFLOW.md` |
 | End-to-end research-to-paper task | `ars/academic-pipeline/WORKFLOW.md` |
 
+If the user wants to narrow a topic (选题、研究方向、收斂研究問題),
+resolve the question before outlining. For an explicitly requested Socratic
+dialogue, use `socratic` in `ars/deep-research/WORKFLOW.md`. Route a requested
+outline or revision with an established question directly to the paper workflow.
 Keep `ars/academic-paper-reviewer/WORKFLOW.md` and internal question refinement
-available for explicit academic-research requests and full pipelines. Do not
-route an established, narrowly scoped task through question development again.
+available for explicit suite requests and full pipelines.
 
 For a bounded judgment from supplied evidence, such as whether a reliable
 result supports writing, use the project's exploration protocol. Enter execution

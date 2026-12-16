@@ -53,11 +53,9 @@ See [script-contract.md](script-contract.md) for the executable contract.
 - Schemas, command tables, and implementation notes.
 - Any detail that is only occasionally needed.
 
-## Delete
+## Review supporting files
 
-- Files that exist only for human convenience.
-- Docs that restate the skill without adding execution value.
-- Tutorials, setup notes, and changelogs unless they are operationally required.
+Check callers, packaging, licensing and release checks before pruning redundant material. Preserve required documentation and records.
 
 ## Consolidate
 

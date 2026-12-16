@@ -12,8 +12,15 @@ $ErrorActionPreference = 'Stop'
 $skillRoot = Split-Path $PSScriptRoot -Parent
 $bundledReference = Join-Path $skillRoot 'assets\default_reference.docx'
 $bundledFilter = Join-Path $skillRoot 'assets\docx_blank_lines.lua'
-$referencesHeading = '^(References|参考文献)$'
-$supplementHeading = '^(Supplementary Material|补充材料|附录)$'
+$wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+$referencesHeading = '^(References|Bibliography|参考文献)$'
+$stopNumberingHeadings = '^(References|Bibliography|Supplementary Materials?|Appendix|Appendices|参考文献|补充材料|附录)$'
+$unnumberedHeadings = '^(Abstract|Highlights|Keywords|Declarations|Acknowledgments|Acknowledgements|Author Contributions|Funding|Data Availability|Code Availability|Competing Interests|Conflicts? of Interest|Ethics Statement|References|Bibliography|Supplementary Materials?|Appendix|Appendices|摘要|关键词|致谢|声明|参考文献|补充材料|附录)$'
+$majorUnnumberedHeadings = '^(Declarations|Acknowledgments|Acknowledgements|References|Bibliography|Supplementary Materials?|声明|致谢|参考文献|补充材料)$'
+$tableTitlePattern = '^\s*(?:(?:Table|Supplementary\s+Table|Appendix\s+Table)\s+[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*[.:]\s|表\s*[A-Za-z0-9]+)'
+$figureCaptionPattern = '^\s*(?:(?:Figure|Fig\.|Supplementary\s+Figure|Appendix\s+Figure)\s+[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*[.:]\s|图\s*[A-Za-z0-9]+)'
+$tableNotePattern = '^(?:Note|Notes|Source|Sources|Abbreviations)\s*[:.]'
+$figureNotePattern = '^(?:Note|Notes|Source|Sources|Abbreviations|Map\s+data\s+are\s+from|Open\s+squares|Filled\s+circles|Error\s+bars|Shaded\s+(?:areas|bands)|Dashed\s+lines|Solid\s+lines)\b'
 
 function Resolve-WorkspaceRoot {
   param([string]$StartPath)
@@ -148,20 +155,31 @@ function Normalize-PandocMath {
   return $Content
 }
 
+function Get-HtmlImageAttribute {
+  param([string]$Tag, [string]$Name)
+
+  $pattern = '\s' + [regex]::Escape($Name) + '\s*=\s*(?:"([^"]*)"|''([^'']*)''|([^\s>]+))'
+  $attribute = [regex]::Match($Tag, $pattern, 'IgnoreCase')
+  if ($attribute.Success) {
+    return [System.Net.WebUtility]::HtmlDecode($attribute.Groups[1].Value + $attribute.Groups[2].Value + $attribute.Groups[3].Value)
+  }
+  return ''
+}
+
 function Prepare-MarkdownForPandoc {
   param(
     [string]$SourcePath,
-    [string]$WorkspaceRoot
+    [string]$WorkspaceRoot,
+    [string]$TempDir
   )
 
   $sourceDir = [System.IO.Path]::GetDirectoryName($SourcePath)
   $raw = Get-Content -LiteralPath $SourcePath -Raw -Encoding UTF8
-  $content = $raw
-
   $warnings = New-Object System.Collections.Generic.List[string]
   $fixes = New-Object System.Collections.Generic.List[string]
-
-  $content = Normalize-PandocMath -Content $content -Warnings $warnings -Fixes $fixes
+  $images = New-Object 'System.Collections.Generic.List[object]'
+  $imageMarker = 'md-to-docx-' + [guid]::NewGuid().ToString('N') + '-'
+  $content = Normalize-PandocMath -Content $raw -Warnings $warnings -Fixes $fixes
 
   if ($content -match '(?is)<table\b') {
     $warnings.Add('Detected HTML <table> blocks. Prefer Pandoc Markdown tables for stable Word output.')
@@ -170,88 +188,83 @@ function Prepare-MarkdownForPandoc {
     $warnings.Add('Detected rowspan/colspan in HTML tables. This is a common source of Word table layout issues.')
   }
 
-  $imgPattern = '<img\b[^>]*>'
-  $matches = [regex]::Matches($content, $imgPattern, [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
+  # Match code before images so image syntax used as an example stays intact.
+  $code = '(?ms:^[ ]{0,3}(?<fence>\x60{3,}|~{3,})[^\r\n]*\r?\n.*?^[ ]{0,3}\k<fence>[\t ]*(?:\r?\n|\z))|(?<ticks>\x60+)[^\r\n]*?\k<ticks>'
+  $htmlImage = '(?<html>(?i:<img\b)(?:"[^"]*"|''[^'']*''|[^''">])*>)'
+  $mdImage = '(?<markdown>(?<!\\)!\[(?<alt>(?:\\.|[^\\\]\r\n])*)\]\((?<path><[^>\r\n]+>|(?:[^()\s]|\([^()\s]*\))+)(?:[ \t]+(?<quote>["''])(?<title>[^\r\n]*?)\k<quote>)?\)(?<attrs>\{[^}\r\n]+\})?)'
+  $content = [regex]::Replace($content, "$code|$htmlImage|$mdImage", [System.Text.RegularExpressions.MatchEvaluator]{
+    param($image)
+    if (!$image.Groups['html'].Success -and !$image.Groups['markdown'].Success) { return $image.Value }
 
-  foreach ($m in $matches) {
-    $tag = $m.Value
-    $srcMatch = [regex]::Match($tag, 'src\s*=\s*"(.*?)"', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-    if (-not $srcMatch.Success) { continue }
-    $src = $srcMatch.Groups[1].Value.Trim()
-    if ([string]::IsNullOrWhiteSpace($src)) { continue }
-
-    $resolved = Convert-MdImagePath -Candidate $src -WorkspaceRoot $WorkspaceRoot -SourceDir $sourceDir
-    $replacementSrc = ($src -replace '\\', '/')
-
-    if ($resolved) {
-      $ext = [System.IO.Path]::GetExtension($resolved).ToLowerInvariant()
-      if ($ext -eq '.emf' -or $ext -eq '.wmf') {
-        try {
-          $pngAbs = Convert-EmfWmfToPng -InputPath $resolved
-          $pngRel = [System.IO.Path]::GetRelativePath($WorkspaceRoot, $pngAbs) -replace '\\', '/'
-          $replacementSrc = $pngRel
-          $fixes.Add("Converted vector image '$src' to '$pngRel' for Pandoc compatibility.")
-        } catch {
-          $warnings.Add("Failed to convert '$src' to PNG: $($_.Exception.Message)")
-        }
-      } else {
-        $replacementSrc = [System.IO.Path]::GetRelativePath($WorkspaceRoot, $resolved) -replace '\\', '/'
+    $alt = $image.Groups['alt'].Value
+    $candidate = $image.Groups['path'].Value
+    $attrs = $image.Groups['attrs'].Value
+    $title = $image.Groups['title'].Value
+    $isHtml = $image.Groups['html'].Success
+    if ($isHtml) {
+      $candidate = Get-HtmlImageAttribute $image.Value 'src'
+      if ([string]::IsNullOrWhiteSpace($candidate)) { return $image.Value }
+      $alt = (Get-HtmlImageAttribute $image.Value 'alt') -replace '([\\\[\]])', '\$1'
+      $title = (Get-HtmlImageAttribute $image.Value 'title') -replace '"', '\"'
+      $css = Get-HtmlImageAttribute $image.Value 'style'
+      $dimensions = foreach ($axis in 'width', 'height') {
+        $cssDimension = [regex]::Match($css, "(?i)(?:^|;)\s*$axis\s*:\s*([0-9.]+(?:in|cm|mm|px|pt|pc|%))\s*(?:;|$)")
+        $dimension = if ($cssDimension.Success) { $cssDimension.Groups[1].Value } else { Get-HtmlImageAttribute $image.Value $axis }
+        if ($dimension -match '^[0-9.]+(?:in|cm|mm|px|pt|pc|%)?$') { "$axis=$dimension" }
       }
-    } else {
-      $warnings.Add("Image path not found: '$src'")
+      if ($dimensions) { $attrs = '{' + ($dimensions -join ' ') + '}' }
     }
 
-    $widthMatch = [regex]::Match($tag, 'width\s*:\s*([0-9.]+in)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-    $heightMatch = [regex]::Match($tag, 'height\s*:\s*([0-9.]+in)', [System.Text.RegularExpressions.RegexOptions]::IgnoreCase)
-
-    $attrs = @()
-    if ($widthMatch.Success) { $attrs += "width=$($widthMatch.Groups[1].Value)" }
-    if ($heightMatch.Success) { $attrs += "height=$($heightMatch.Groups[1].Value)" }
-
-    $replacement = "![]($replacementSrc)"
-    if ($attrs.Count -gt 0) {
-      $replacement += "{${($attrs -join ' ')}}"
-    }
-    $content = $content.Replace($tag, $replacement)
-  }
-
-  $mdImagePattern = '!\[(?<alt>[^\]]*)\]\((?<path>[^)\s]+)\)(?<attrs>\{[^}]+\})?'
-  $mdMatches = [regex]::Matches($content, $mdImagePattern)
-  foreach ($m in $mdMatches) {
-    $full = $m.Value
-    $alt = $m.Groups['alt'].Value
-    $candidate = $m.Groups['path'].Value
-    $attrs = $m.Groups['attrs'].Value
-    $resolved = Convert-MdImagePath -Candidate $candidate -WorkspaceRoot $WorkspaceRoot -SourceDir $sourceDir
-    if ($resolved) {
-      $normalizedAbs = ($resolved -replace '\\', '/')
-      $replacement = "![$alt]($normalizedAbs)$attrs"
-      if ($replacement -ne $full) {
-        $content = $content.Replace($full, $replacement)
+    $candidate = $candidate.Trim('<', '>')
+    $resolved = $null
+    if ($candidate -notmatch '^(?:[a-z][a-z0-9+.-]+:|//)') {
+      $resolved = Convert-MdImagePath -Candidate $candidate -WorkspaceRoot $WorkspaceRoot -SourceDir $sourceDir
+      if (!$resolved -or !(Test-Path -LiteralPath $resolved -PathType Leaf)) {
+        $warnings.Add("Image path not found: '$candidate'")
+        $resolved = $null
       }
-    } elseif ($candidate -notmatch '^[A-Za-z]+:') {
-      $warnings.Add("Markdown image path not found: '$candidate'")
     }
-  }
-
-  if ($content -ne $raw) {
-    $tmpDir = Join-Path $env:TEMP ('md_to_docx_' + [guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
-    $tmpMd = Join-Path $tmpDir ([System.IO.Path]::GetFileName($SourcePath))
-    Set-Content -LiteralPath $tmpMd -Value $content -Encoding UTF8
-    return @{
-      Path = $tmpMd
-      TempDir = $tmpDir
-      Warnings = $warnings
-      Fixes = $fixes
+    if ($resolved -and ($resolved -match '\.(emf|wmf)$')) {
+      try {
+        $resolved = Convert-EmfWmfToPng -InputPath $resolved
+        $fixes.Add("Converted vector image '$candidate' to PNG for Pandoc compatibility.")
+      } catch {
+        $warnings.Add("Failed to convert '$candidate' to PNG: $($_.Exception.Message)")
+      }
     }
-  }
+    $imagePath = if ($resolved) { $resolved -replace '\\', '/' } else { $candidate -replace '\\', '/' }
 
+    $savedAlt = ''
+    if (![string]::IsNullOrWhiteSpace($alt)) {
+      $before = $content.Substring(0, $image.Index)
+      $after = $content.Substring($image.Index + $image.Length)
+      if ($before -match '(?:\A|\r?\n[ \t]*\r?\n)[ \t]*\z' -and
+          $after -match '^[ \t]*\r?\n(?:[ \t]*\r?\n)+[ \t]*\*{0,2}(?:Figure|Fig\.|Supplementary\s+Figure|Appendix\s+Figure|图)\s*[A-Za-z0-9]+') {
+        $savedAlt = [regex]::Replace($alt, '\\([\p{P}\p{S}])', '$1')
+        $alt = ''
+      }
+    }
+
+    # A temporary title token ties each drawing to its source even when Pandoc skips or moves an image.
+    $hasExplicitSize = $attrs -match '(?:\{|[ \t])(?:width|height)\s*='
+    $token = $imageMarker + $images.Count
+    $images.Add(@{ ExplicitSize = $hasExplicitSize; Alt = $savedAlt; Path = $imagePath })
+    $quote = $image.Groups['quote'].Value
+    if (!$quote) { $quote = '"' }
+    return "![$alt](<$imagePath> $quote$title$token$quote)$attrs"
+  })
+
+  $pandocPath = $SourcePath
+  if ($content -cne $raw) {
+    $pandocPath = Join-Path $TempDir 'prepared.md'
+    Set-Content -LiteralPath $pandocPath -Value $content -Encoding UTF8
+  }
   return @{
-    Path = $SourcePath
-    TempDir = $null
+    Path = $pandocPath
     Warnings = $warnings
     Fixes = $fixes
+    Images = $images
+    ImageMarker = $imageMarker
   }
 }
 
@@ -270,258 +283,428 @@ function Resolve-ProjectPath {
   return (Join-Path $Root $RelativePath)
 }
 
-function Ensure-Child {
-  param($Parent, [string]$LocalName, $Doc, $NamespaceManager, [string]$NamespaceUri)
+function Ensure-WmlChild {
+  param($Parent, [string]$Name, [switch]$First)
 
-  $node = $Parent.SelectSingleNode("w:$LocalName", $NamespaceManager)
-  if ($null -eq $node) {
-    $node = $Doc.CreateElement('w', $LocalName, $NamespaceUri)
-    [void]$Parent.AppendChild($node)
+  $child = $Parent.SelectSingleNode("w:$Name", $nsm)
+  if (!$child) {
+    $child = $Parent.OwnerDocument.CreateElement('w', $Name, $wNs)
+    if ($First) { [void]$Parent.PrependChild($child) } else { [void]$Parent.AppendChild($child) }
   }
-  return $node
+  return $child
+}
+
+function Set-WmlProperty {
+  param($Parent, [string]$Name, [hashtable]$Attributes = @{})
+
+  $child = Ensure-WmlChild $Parent $Name
+  foreach ($key in $Attributes.Keys) {
+    [void]$child.SetAttribute($key, $wNs, $Attributes[$key])
+  }
+  return $child
+}
+
+function Remove-WmlChildren {
+  param($Parent, [string]$XPath)
+
+  foreach ($node in $Parent.SelectNodes($XPath, $nsm)) {
+    [void]$Parent.RemoveChild($node)
+  }
+}
+
+function Set-WmlToggle {
+  param($Parent, [string]$Name, [bool]$Enabled)
+
+  if ($Enabled) {
+    (Ensure-WmlChild $Parent $Name).RemoveAttribute('val', $wNs)
+  } else {
+    Remove-WmlChildren $Parent "w:$Name"
+  }
 }
 
 function Set-Border {
-  param($Borders, [string]$Name, [string]$Value, [string]$Size, $Doc, $NamespaceManager, [string]$NamespaceUri)
+  param($Borders, [string]$Name, [string]$Value, [string]$Size)
 
-  $node = $Borders.SelectSingleNode("w:$Name", $NamespaceManager)
-  if ($null -eq $node) {
-    $node = $Doc.CreateElement('w', $Name, $NamespaceUri)
-    [void]$Borders.AppendChild($node)
-  }
-
-  [void]$node.SetAttribute('val', $NamespaceUri, $Value)
+  $border = Set-WmlProperty $Borders $Name @{ val = $Value }
   if ($Value -eq 'single') {
-    [void]$node.SetAttribute('sz', $NamespaceUri, $Size)
-    [void]$node.SetAttribute('space', $NamespaceUri, '0')
-    [void]$node.SetAttribute('color', $NamespaceUri, '000000')
+    [void]$border.SetAttribute('sz', $wNs, $Size)
+    [void]$border.SetAttribute('space', $wNs, '0')
+    [void]$border.SetAttribute('color', $wNs, '000000')
   } else {
-    $node.RemoveAttribute('sz', $NamespaceUri)
-    $node.RemoveAttribute('space', $NamespaceUri)
-    $node.RemoveAttribute('color', $NamespaceUri)
+    foreach ($name in 'sz', 'space', 'color') { $border.RemoveAttribute($name, $wNs) }
   }
 }
 
-function Ensure-RunProperty {
-  param($Run, $Doc, $NamespaceManager, [string]$NamespaceUri)
+function Set-MinimalRunSize {
+  param($Properties)
 
-  $rPr = $Run.SelectSingleNode('w:rPr', $NamespaceManager)
-  if ($null -eq $rPr) {
-    $rPr = $Doc.CreateElement('w', 'rPr', $NamespaceUri)
-    if ($Run.HasChildNodes) {
-      [void]$Run.InsertBefore($rPr, $Run.FirstChild)
-    } else {
-      [void]$Run.AppendChild($rPr)
-    }
-  }
-  return $rPr
+  [void](Set-WmlProperty $Properties 'sz' @{ val = '24' })
+  [void](Set-WmlProperty $Properties 'szCs' @{ val = '24' })
 }
 
-function Set-RunToggle {
-  param($RunProperty, [string]$LocalName, [bool]$Enabled, $Doc, $NamespaceManager, [string]$NamespaceUri)
+function Set-MinimalParagraph {
+  param($Paragraph, [string]$Alignment, [switch]$KeepAlignment)
 
-  $node = $RunProperty.SelectSingleNode("w:$LocalName", $NamespaceManager)
-  if ($Enabled) {
-    if ($null -eq $node) {
-      $node = $Doc.CreateElement('w', $LocalName, $NamespaceUri)
-      [void]$RunProperty.AppendChild($node)
-    }
-  } elseif ($null -ne $node) {
-    [void]$RunProperty.RemoveChild($node)
+  $properties = Ensure-WmlChild $Paragraph 'pPr' -First
+  Remove-WmlChildren $properties 'w:keepNext | w:keepLines | w:pageBreakBefore | w:outlineLvl | w:suppressLineNumbers'
+  $spacing = Set-WmlProperty $properties 'spacing' @{ before = '0'; after = '0'; line = '360'; lineRule = 'auto' }
+  foreach ($name in 'beforeLines', 'afterLines', 'beforeAutospacing', 'afterAutospacing') {
+    $spacing.RemoveAttribute($name, $wNs)
   }
+  if ($Alignment -and (!$KeepAlignment -or !$properties.SelectSingleNode('w:jc', $nsm))) {
+    [void](Set-WmlProperty $properties 'jc' @{ val = $Alignment })
+  }
+  Set-MinimalRunSize (Ensure-WmlChild $properties 'rPr')
+  foreach ($run in $Paragraph.SelectNodes('.//w:r', $nsm)) {
+    $runProperties = Ensure-WmlChild $run 'rPr' -First
+    $fonts = Set-WmlProperty $runProperties 'rFonts' @{ ascii = 'Times New Roman'; hAnsi = 'Times New Roman'; cs = 'Times New Roman' }
+    foreach ($name in 'asciiTheme', 'hAnsiTheme', 'cstheme') { $fonts.RemoveAttribute($name, $wNs) }
+    Set-MinimalRunSize $runProperties
+  }
+  return $properties
 }
 
-function Set-ParagraphJustification {
-  param($Paragraph, [string]$Value, $Doc, $NamespaceManager, [string]$NamespaceUri)
+function Get-ParagraphText {
+  param($Paragraph)
 
-  $pPr = $Paragraph.SelectSingleNode('w:pPr', $NamespaceManager)
-  if ($null -eq $pPr) {
-    $pPr = $Doc.CreateElement('w', 'pPr', $NamespaceUri)
-    if ($Paragraph.HasChildNodes) {
-      [void]$Paragraph.InsertBefore($pPr, $Paragraph.FirstChild)
-    } else {
-      [void]$Paragraph.AppendChild($pPr)
-    }
-  }
-  $jc = $pPr.SelectSingleNode('w:jc', $NamespaceManager)
-  if ($null -eq $jc) {
-    $jc = $Doc.CreateElement('w', 'jc', $NamespaceUri)
-    [void]$pPr.AppendChild($jc)
-  }
-  [void]$jc.SetAttribute('val', $NamespaceUri, $Value)
-}
-
-function Add-TextPrefixToParagraph {
-  param($Paragraph, [string]$Prefix, $Doc, $NamespaceManager, [string]$NamespaceUri)
-
-  if ([string]::IsNullOrWhiteSpace($Prefix)) {
-    return
-  }
-
-  $firstText = $Paragraph.SelectSingleNode('.//w:t', $NamespaceManager)
-  if ($null -ne $firstText) {
-    $firstText.InnerText = $Prefix + $firstText.InnerText
-    return
-  }
-
-  $run = $Doc.CreateElement('w', 'r', $NamespaceUri)
-  $text = $Doc.CreateElement('w', 't', $NamespaceUri)
-  $text.InnerText = $Prefix
-  [void]$run.AppendChild($text)
-  [void]$Paragraph.AppendChild($run)
+  return (-join ($Paragraph.SelectNodes('.//w:t', $nsm) | ForEach-Object InnerText)).Trim()
 }
 
 function Convert-HeadingsToMinimalBody {
-  param($Doc, $NamespaceManager, [string]$NamespaceUri)
+  param($Doc)
 
-  $converted = 0
-  $firstHeading = $true
-  $sectionCounters = @(0, 0, 0, 0, 0, 0)
-  $numberingActive = $true
-  foreach ($p in @($Doc.SelectNodes('//w:p', $NamespaceManager))) {
-    $pStyle = $p.SelectSingleNode('w:pPr/w:pStyle', $NamespaceManager)
-    if ($null -eq $pStyle) {
-      continue
-    }
-
-    $styleId = $pStyle.GetAttribute('val', $NamespaceUri)
-    $level = $null
-    if ($styleId -match '^(Heading)?([1-6])$') {
-      $level = [int]$Matches[2]
-    } elseif ($styleId -match '^heading([1-6])$') {
-      $level = [int]$Matches[1]
-    }
-    if ($null -eq $level) {
-      continue
-    }
-
-    $paragraphText = ''
-    foreach ($t in @($p.SelectNodes('.//w:t', $NamespaceManager))) {
-      $paragraphText += $t.InnerText
-    }
-    $paragraphText = $paragraphText.Trim()
-
-    $bold = $false
-    $italic = $false
-    $numberPrefix = ''
-    $isDocumentTitle = $firstHeading
-    $isBackMatter = $paragraphText -match $referencesHeading -or $paragraphText -match $supplementHeading
-    $isUnnumbered = $isBackMatter -or $paragraphText -match '^(Abstract|摘要)$'
-    if ($isDocumentTitle) {
-      $bold = $true
-      Set-ParagraphJustification -Paragraph $p -Value 'center' -Doc $Doc -NamespaceManager $NamespaceManager -NamespaceUri $NamespaceUri
-      $firstHeading = $false
-    } elseif ($isUnnumbered) {
-      $bold = $true
-      if ($isBackMatter) {
-        $numberingActive = $false
+  $headings = @(
+    foreach ($p in $Doc.SelectNodes('//w:p[w:pPr/w:pStyle]', $nsm)) {
+      $style = $p.SelectSingleNode('w:pPr/w:pStyle', $nsm).GetAttribute('val', $wNs)
+      if ($style -eq 'Title') {
+        @{ Node = $p; Level = 0; Text = (Get-ParagraphText $p) }
+      } elseif ($style -match '^(?:Heading)?([1-9])$') {
+        @{ Node = $p; Level = [int]$Matches[1]; Text = (Get-ParagraphText $p) }
       }
-    } elseif ($level -eq 1) {
-      $bold = $true
-    } elseif ($level -eq 2) {
-      $bold = $true
-      $italic = $true
-    } else {
-      $italic = $true
+    }
+  )
+
+  $baseSectionLevel = 1
+  if ($headings.Count -gt 0 -and $headings[0].Level -eq 1 -and
+      @($headings | Where-Object { $_.Level -le 1 }).Count -eq 1) {
+    $headings[0].Level = 0
+    $baseSectionLevel = 2
+  }
+
+  $numbering = $true
+  $sawAbstract = $false
+  $counters = [int[]]::new(9)
+  $layout = @{}
+  foreach ($heading in $headings) {
+    $p = $heading.Node
+    $text = $heading.Text
+    $isTitle = $heading.Level -eq 0
+    $level = [Math]::Max(1, $heading.Level - $baseSectionLevel + 1)
+    $unnumbered = $text -match $unnumberedHeadings
+    $introduction = $text -match '^(?:1\.\s+)?Introduction$'
+    $major = !$isTitle -and ($text -match $majorUnnumberedHeadings)
+    $pageBreak = !$isTitle -and $introduction -and $sawAbstract
+
+    if (!$isTitle) {
+      if ($text -match '^(Abstract|摘要)$') { $sawAbstract = $true }
+      if ($text -match $stopNumberingHeadings) { $numbering = $false }
     }
 
-    if ((-not $isDocumentTitle) -and $numberingActive -and (-not $isUnnumbered) -and $paragraphText -notmatch '^\d+(\.\d+)*\.?\s+') {
-      $sectionCounters[$level - 1] += 1
-      for ($counterIndex = $level; $counterIndex -lt $sectionCounters.Count; $counterIndex++) {
-        $sectionCounters[$counterIndex] = 0
-      }
-      $activeNumbers = @()
-      for ($counterIndex = 0; $counterIndex -lt $level; $counterIndex++) {
-        if ($sectionCounters[$counterIndex] -gt 0) {
-          $activeNumbers += [string]$sectionCounters[$counterIndex]
+    if (!$isTitle -and !$unnumbered) {
+      if ($text -match '^((?:S|A)?\d+(?:\.\d+)*\.?|Appendix\s+[A-Z0-9]+|Section\s+S?\d+)\s+') {
+        if ($numbering -and $Matches[1] -match '^[SA]?(\d+(?:\.\d+)*)\.?$') {
+          $components = $Matches[1] -split '\.'
+          [Array]::Clear($counters, 0, $counters.Length)
+          for ($i = 0; $i -lt [Math]::Min($components.Count, $counters.Length); $i++) {
+            $value = 0
+            if ([int]::TryParse($components[$i], [ref]$value)) { $counters[$i] = $value }
+          }
+        }
+      } elseif ($numbering) {
+        $counters[$level - 1] += 1
+        [Array]::Clear($counters, $level, $counters.Length - $level)
+        $prefix = (($counters[0..($level - 1)] | Where-Object { $_ -gt 0 }) -join '.') + '. '
+        $firstText = $p.SelectSingleNode('.//w:t', $nsm)
+        if ($firstText) {
+          $firstText.InnerText = $prefix + $firstText.InnerText
+          $text = $prefix + $text
         }
       }
-      if ($activeNumbers.Count -gt 0) {
-        $numberPrefix = ($activeNumbers -join '.') + '. '
-      }
+      $major = $level -eq 1 -and $text -match '^S?(?:[2-9]|[1-9]\d+)\.\s+'
     }
 
-    $pPr = $p.SelectSingleNode('w:pPr', $NamespaceManager)
-    [void]$pPr.RemoveChild($pStyle)
-    Add-TextPrefixToParagraph -Paragraph $p -Prefix $numberPrefix -Doc $Doc -NamespaceManager $NamespaceManager -NamespaceUri $NamespaceUri
-
-    foreach ($r in @($p.SelectNodes('w:r', $NamespaceManager))) {
-      $rPr = Ensure-RunProperty -Run $r -Doc $Doc -NamespaceManager $NamespaceManager -NamespaceUri $NamespaceUri
-      Set-RunToggle -RunProperty $rPr -LocalName 'b' -Enabled $bold -Doc $Doc -NamespaceManager $NamespaceManager -NamespaceUri $NamespaceUri
-      Set-RunToggle -RunProperty $rPr -LocalName 'i' -Enabled $italic -Doc $Doc -NamespaceManager $NamespaceManager -NamespaceUri $NamespaceUri
+    $alignment = if ($isTitle) { 'center' } else { 'left' }
+    $properties = Set-MinimalParagraph $p $alignment
+    Remove-WmlChildren $properties 'w:pStyle | w:numPr'
+    Set-WmlToggle $properties 'keepNext' (!$isTitle)
+    Set-WmlToggle $properties 'pageBreakBefore' $pageBreak
+    $bold = $isTitle -or $unnumbered -or $level -le 2
+    $italic = !$isTitle -and !$unnumbered -and $level -ge 2
+    foreach ($run in $p.SelectNodes('.//w:r/w:rPr', $nsm)) {
+      foreach ($name in 'b', 'bCs') { Set-WmlToggle $run $name $bold }
+      foreach ($name in 'i', 'iCs') { Set-WmlToggle $run $name $italic }
     }
-    $converted += 1
-  }
-  return $converted
-}
 
-function Clear-MinimalCaptionJustification {
-  param($Doc, $NamespaceManager, [string]$NamespaceUri)
-
-  $cleared = 0
-  foreach ($p in @($Doc.SelectNodes('//w:p', $NamespaceManager))) {
-    $text = ''
-    foreach ($t in @($p.SelectNodes('.//w:t', $NamespaceManager))) {
-      $text += $t.InnerText
-    }
-    if ($text -match '^\s*((Figure|Table)\s+[A-Za-z0-9]+\.|[图表]\s*[A-Za-z0-9]+[.．。：:\s])') {
-      $jc = $p.SelectSingleNode('w:pPr/w:jc', $NamespaceManager)
-      if ($null -ne $jc) {
-        [void]$jc.ParentNode.RemoveChild($jc)
-        $cleared += 1
-      }
+    $layout[$p] = @{
+      Kind = $(if ($isTitle) { 'title' } else { 'heading' })
+      Major = $major
+      PageBreak = $pageBreak
     }
   }
-  return $cleared
+  return $layout
 }
 
-function Apply-LegacyBibliographyFormatting {
-  param($Doc, $NamespaceManager, [string]$NamespaceUri)
+function Restore-ImageMetadata {
+  param($Doc, $Prepared)
 
-  $formatted = 0
+  $explicitDrawings = @{}
+  $pattern = [regex]::Escape($Prepared.ImageMarker) + '(\d+)$'
+  foreach ($drawing in $Doc.SelectNodes('//w:drawing', $nsm)) {
+    $docPr = $drawing.SelectSingleNode('.//wp:docPr', $nsm)
+    if (!$docPr -or $docPr.GetAttribute('title') -notmatch $pattern) { continue }
+
+    $image = $Prepared.Images[[int]$Matches[1]]
+    $title = $docPr.GetAttribute('title') -replace $pattern, ''
+    [void]$docPr.SetAttribute('title', $title)
+    if ($image.ExplicitSize) { $explicitDrawings[$drawing] = $true }
+    if (!$image.Alt) { continue }
+
+    if ([string]::IsNullOrWhiteSpace($docPr.GetAttribute('descr'))) {
+      [void]$docPr.SetAttribute('descr', $image.Alt)
+    }
+    foreach ($picture in $drawing.SelectNodes('.//pic:cNvPr', $nsm)) {
+      $description = $picture.GetAttribute('descr')
+      if ([string]::IsNullOrWhiteSpace($description) -or $description -ceq $image.Path) {
+        [void]$picture.SetAttribute('descr', $image.Alt)
+      }
+    }
+  }
+  return $explicitDrawings
+}
+
+function Set-MinimalFigure {
+  param($Paragraph, [bool]$Captioned, $ExplicitDrawings)
+
+  [void](Set-MinimalParagraph $Paragraph 'center')
+  foreach ($outline in $Paragraph.SelectNodes('.//pic:pic/pic:spPr/a:ln', $nsm)) {
+    [void]$outline.ParentNode.RemoveChild($outline)
+  }
+  foreach ($effect in $Paragraph.SelectNodes('.//wp:effectExtent', $nsm)) {
+    [void]$effect.SetAttribute('t', '0')
+  }
+  if (!$Captioned) { return }
+
+  $section = $Paragraph.SelectSingleNode('following::w:sectPr[w:pgSz and w:pgMar][1]', $nsm)
+  if (!$section) { return }
+  $page = $section.SelectSingleNode('w:pgSz', $nsm)
+  $margins = $section.SelectSingleNode('w:pgMar', $nsm)
+  $width = ([long]$page.GetAttribute('w', $wNs) - [long]$margins.GetAttribute('left', $wNs) - [long]$margins.GetAttribute('right', $wNs)) * 635
+  $height = ([long]$page.GetAttribute('h', $wNs) - [long]$margins.GetAttribute('top', $wNs) - [long]$margins.GetAttribute('bottom', $wNs)) * 635
+  if ($width -le 0 -or $height -le 0) { return }
+
+  foreach ($drawing in $Paragraph.SelectNodes('.//w:drawing', $nsm)) {
+    if ($ExplicitDrawings.ContainsKey($drawing)) { continue }
+    $extent = $drawing.SelectSingleNode('.//wp:extent', $nsm)
+    if (!$extent) { continue }
+    $cx = [long]$extent.GetAttribute('cx')
+    $cy = [long]$extent.GetAttribute('cy')
+    if ($cx -le 0 -or $cy -le 0) { continue }
+
+    $scale = [Math]::Min($width / $cx, $height / $cy)
+    $scaledX = [Math]::Max(1, [long][Math]::Round($cx * $scale))
+    $scaledY = [Math]::Max(1, [long][Math]::Round($cy * $scale))
+    foreach ($size in @($extent) + @($drawing.SelectNodes('.//pic:pic/pic:spPr/a:xfrm/a:ext', $nsm))) {
+      [void]$size.SetAttribute('cx', [string]$scaledX)
+      [void]$size.SetAttribute('cy', [string]$scaledY)
+    }
+  }
+}
+
+function Set-AcademicTable {
+  param($Table, [bool]$MinimalLayout)
+
+  $properties = Ensure-WmlChild $Table 'tblPr' -First
+  $borders = Ensure-WmlChild $properties 'tblBorders'
+  if ($MinimalLayout) { [void](Set-WmlProperty $properties 'jc' @{ val = 'left' }) }
+  Remove-WmlChildren $borders 'w:start | w:end'
+  Set-Border $borders 'top' 'single' '12'
+  Set-Border $borders 'bottom' 'single' '12'
+  foreach ($name in 'left', 'right', 'insideH', 'insideV') { Set-Border $borders $name 'nil' }
+
+  $rows = $Table.SelectNodes('w:tr', $nsm)
+  for ($i = 0; $i -lt $rows.Count; $i++) {
+    $row = $rows[$i]
+    if ($MinimalLayout) {
+      $rowProperties = $row.SelectSingleNode('w:trPr', $nsm)
+      if (!$rowProperties) {
+        $rowProperties = $row.OwnerDocument.CreateElement('w', 'trPr', $wNs)
+        [void]$row.InsertAfter($rowProperties, $row.SelectSingleNode('w:tblPrEx', $nsm))
+      }
+      Set-WmlToggle $rowProperties 'cantSplit' $true
+      if ($i -eq 0) { Set-WmlToggle $rowProperties 'tblHeader' $true }
+    }
+    foreach ($cell in $row.SelectNodes('w:tc', $nsm)) {
+      $cellProperties = Ensure-WmlChild $cell 'tcPr' -First
+      $cellBorders = Ensure-WmlChild $cellProperties 'tcBorders'
+      Remove-WmlChildren $cellBorders 'w:start | w:end'
+      foreach ($name in 'top', 'left', 'bottom', 'right', 'insideH', 'insideV', 'tl2br', 'tr2bl') {
+        if ($name -in 'tl2br', 'tr2bl' -and !$cellBorders.SelectSingleNode("w:$name", $nsm)) { continue }
+        Set-Border $cellBorders $name 'nil'
+      }
+      if ($i -eq 0) {
+        Set-Border $cellBorders 'top' 'single' '12'
+        Set-Border $cellBorders 'bottom' 'single' '8'
+      }
+      if ($i -eq $rows.Count - 1) { Set-Border $cellBorders 'bottom' 'single' '12' }
+    }
+  }
+}
+
+function Set-MinimalBodyLayout {
+  param($Doc, $Headings, $ExplicitDrawings)
+
+  $body = $Doc.SelectSingleNode('/w:document/w:body', $nsm)
+  $blocks = New-Object 'System.Collections.Generic.List[object]'
   $inReferences = $false
-  foreach ($p in @($Doc.SelectNodes('//w:p', $NamespaceManager))) {
-    $text = ''
-    foreach ($t in @($p.SelectNodes('.//w:t', $NamespaceManager))) {
-      $text += $t.InnerText
+  $previousKind = ''
+  foreach ($node in @($body.SelectNodes('w:p | w:tbl', $nsm))) {
+    $style = $node.SelectSingleNode('w:pPr/w:pStyle/@w:val', $nsm).Value
+    $text = Get-ParagraphText $node
+    if ($node.LocalName -eq 'tbl') {
+      $kind = 'table'
+    } elseif ($Headings.ContainsKey($node)) {
+      $kind = $Headings[$node].Kind
+      $inReferences = $text -match $referencesHeading
+    } elseif ($node.SelectSingleNode('w:pPr/w:sectPr', $nsm)) {
+      $kind = 'section_break'
+    } elseif (!$text -and $node.SelectSingleNode('.//w:drawing', $nsm)) {
+      $kind = 'figure'
+    } elseif ($node.SelectSingleNode('m:oMathPara', $nsm)) {
+      $kind = 'equation'
+    } elseif ($node.SelectSingleNode('w:pPr/w:numPr', $nsm)) {
+      $kind = 'list'
+    } elseif ($style -eq 'TableCaption' -or $text -match $tableTitlePattern) {
+      $kind = 'table_title'
+    } elseif ($style -in 'ImageCaption', 'Caption' -or $text -match $figureCaptionPattern) {
+      $kind = 'figure_caption'
+    } elseif (!$text) {
+      # Preserve meaningful markup such as bookmarks, explicit breaks, and fields.
+      if ($node.SelectSingleNode('w:bookmarkStart | w:bookmarkEnd | .//w:r/*[not(self::w:rPr or self::w:t)] | .//m:oMath | .//w:fldSimple', $nsm)) {
+        $kind = 'other'
+      } else {
+        [void]$body.RemoveChild($node)
+        continue
+      }
+    } elseif ($node.SelectSingleNode('.//w:drawing', $nsm)) {
+      $kind = 'prose'
+    } elseif ($previousKind -eq 'table' -or ($previousKind -eq 'table_note' -and $text -match $tableNotePattern)) {
+      $kind = 'table_note'
+    } elseif ($previousKind -in 'figure_caption', 'figure_note' -and
+      ($text -match $figureNotePattern -or (Test-BoldPanelLabel $node))) {
+      $kind = 'figure_note'
+    } elseif ($inReferences -or $style -eq 'Bibliography') {
+      $kind = 'reference'
+    } else {
+      $kind = 'prose'
     }
-    $text = $text.Trim()
-    if ($text -match $referencesHeading) {
-      $inReferences = $true
-      continue
-    }
-    if (-not $inReferences -or [string]::IsNullOrWhiteSpace($text)) {
-      continue
+    $blocks.Add(@{ Node = $node; Kind = $kind; Style = $style })
+    $previousKind = $kind
+  }
+
+  $previousKind = ''
+  $blankXml = '<w:p xmlns:w="' + $wNs + '"><w:pPr><w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="auto"/><w:rPr><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:pPr></w:p>'
+  $fragment = $Doc.CreateDocumentFragment()
+  $fragment.InnerXml = $blankXml
+  $blank = $fragment.FirstChild
+
+  for ($i = 0; $i -lt $blocks.Count; $i++) {
+    $node = $blocks[$i].Node
+    $kind = $blocks[$i].Kind
+    $heading = $Headings[$node]
+    $nextKind = if ($i + 1 -lt $blocks.Count) { $blocks[$i + 1].Kind }
+    switch ($kind) {
+      'figure' {
+        Set-MinimalFigure $node ($nextKind -eq 'figure_caption' -or $blocks[$i].Style -eq 'CaptionedFigure') $ExplicitDrawings
+      }
+      { $_ -in 'figure_caption', 'figure_note', 'table_title', 'table_note' } {
+        [void](Set-MinimalParagraph $node 'left')
+      }
+      'reference' {
+        $properties = Set-MinimalParagraph $node 'both'
+        $indent = Set-WmlProperty $properties 'ind' @{ left = '720'; hanging = '720' }
+        foreach ($name in 'start', 'startChars', 'leftChars', 'hangingChars', 'firstLine', 'firstLineChars') {
+          $indent.RemoveAttribute($name, $wNs)
+        }
+      }
+      { $_ -in 'prose', 'list' } { [void](Set-MinimalParagraph $node 'both') }
+      'equation' { [void](Set-MinimalParagraph $node) }
     }
 
-    $pPr = $p.SelectSingleNode('w:pPr', $NamespaceManager)
-    if ($null -eq $pPr) {
-      $pPr = $Doc.CreateElement('w', 'pPr', $NamespaceUri)
-      if ($p.HasChildNodes) {
-        [void]$p.InsertBefore($pPr, $p.FirstChild)
-      } else {
-        [void]$p.AppendChild($pPr)
+    $sameGroup = switch ($kind) {
+      'figure_caption' { $previousKind -eq 'figure' }
+      'figure_note' { $previousKind -in 'figure_caption', 'figure_note' }
+      'table' { $previousKind -eq 'table_title' }
+      'table_note' { $previousKind -in 'table', 'table_note' }
+      { $_ -in 'list', 'reference' } { $previousKind -eq $kind }
+    }
+    if ($previousKind -and !$sameGroup -and !$heading.PageBreak -and
+        $kind -ne 'section_break' -and $previousKind -ne 'section_break') {
+      $count = if ($heading.Major -and $previousKind -ne 'title') { 3 } else { 1 }
+      for ($n = 0; $n -lt $count; $n++) {
+        [void]$body.InsertBefore($blank.CloneNode($true), $node)
       }
     }
-
-    $spacing = $pPr.SelectSingleNode('w:spacing', $NamespaceManager)
-    if ($null -eq $spacing) {
-      $spacing = $Doc.CreateElement('w', 'spacing', $NamespaceUri)
-      [void]$pPr.AppendChild($spacing)
-    }
-    [void]$spacing.SetAttribute('line', $NamespaceUri, '480')
-    [void]$spacing.SetAttribute('lineRule', $NamespaceUri, 'auto')
-
-    $ind = $pPr.SelectSingleNode('w:ind', $NamespaceManager)
-    if ($null -eq $ind) {
-      $ind = $Doc.CreateElement('w', 'ind', $NamespaceUri)
-      [void]$pPr.AppendChild($ind)
-    }
-    [void]$ind.SetAttribute('left', $NamespaceUri, '720')
-    [void]$ind.SetAttribute('hanging', $NamespaceUri, '720')
-    $formatted += 1
+    $previousKind = $kind
   }
-  return $formatted
+}
+
+function Test-BoldPanelLabel {
+  param($Paragraph)
+
+  foreach ($run in $Paragraph.SelectNodes('.//w:r', $nsm)) {
+    $text = Get-ParagraphText $run
+    if (!$text) { continue }
+    $bold = $run.SelectSingleNode('w:rPr/w:b', $nsm)
+    return $bold -and $bold.GetAttribute('val', $wNs) -notin '0', 'false', 'off' -and $text -match '^\(?[A-Za-z]\)?[,.:]?$'
+  }
+  return $false
+}
+
+function Set-OoxmlPropertyOrder {
+  param($Doc)
+
+  # ECMA-376 Transitional property order. Keep extension children in their existing slots.
+  $sequences = @{
+    pPr = 'pStyle keepNext keepLines pageBreakBefore framePr widowControl numPr suppressLineNumbers pBdr shd tabs suppressAutoHyphens kinsoku wordWrap overflowPunct topLinePunct autoSpaceDE autoSpaceDN bidi adjustRightInd snapToGrid spacing ind contextualSpacing mirrorIndents suppressOverlap jc textDirection textAlignment textboxTightWrap outlineLvl divId cnfStyle rPr sectPr pPrChange'
+    rPr = 'ins del moveFrom moveTo rStyle rFonts b bCs i iCs caps smallCaps strike dstrike outline shadow emboss imprint noProof snapToGrid vanish webHidden color spacing w kern position sz szCs highlight u effect bdr shd fitText vertAlign rtl cs em lang eastAsianLayout specVanish oMath rPrChange'
+    tblPr = 'tblStyle tblpPr tblOverlap bidiVisual tblStyleRowBandSize tblStyleColBandSize tblW jc tblCellSpacing tblInd tblBorders shd tblLayout tblCellMar tblLook tblCaption tblDescription tblPrChange'
+    trPr = 'cnfStyle divId gridBefore gridAfter wBefore wAfter cantSplit trHeight tblHeader tblCellSpacing jc hidden ins del trPrChange'
+    tblBorders = 'top start left bottom end right insideH insideV'
+    tcBorders = 'top start left bottom end right insideH insideV tl2br tr2bl'
+    tcPr = 'cnfStyle tcW gridSpan hMerge vMerge tcBorders shd noWrap tcMar textDirection tcFitText vAlign hideMark cellIns cellDel cellMerge tcPrChange'
+  }
+  foreach ($name in $sequences.Keys) {
+    $ranks = @{}
+    $i = 0
+    foreach ($child in $sequences[$name].Split(' ')) {
+      $ranks[$child] = $i++
+    }
+    foreach ($parent in $Doc.SelectNodes("//w:$name", $nsm)) {
+      $children = @($parent.ChildNodes | Where-Object { $_.NamespaceURI -eq $wNs -and $ranks.ContainsKey($_.LocalName) })
+      $ordered = @($children | Sort-Object { $ranks[$_.LocalName] })
+      for ($i = 0; $i -lt $children.Count; $i++) {
+        if ($children[$i] -eq $ordered[$i]) { continue }
+        # Swap slots without discarding whitespace or markup compatibility children.
+        $j = [Array]::IndexOf($children, $ordered[$i])
+        $marker = $Doc.CreateComment('')
+        [void]$parent.ReplaceChild($marker, $children[$i])
+        [void]$parent.ReplaceChild($children[$i], $children[$j])
+        [void]$parent.ReplaceChild($children[$j], $marker)
+        $children[$j] = $children[$i]
+        $children[$i] = $ordered[$i]
+      }
+    }
+  }
 }
 
 function Set-ModernWordCompatibilityMode {
@@ -612,20 +795,7 @@ if (-not $resolvedFilter -or -not (Test-Path -LiteralPath $resolvedFilter)) {
   throw "Could not resolve LuaFilterPath."
 }
 
-$prepared = Prepare-MarkdownForPandoc -SourcePath $resolvedSource -WorkspaceRoot $WorkspaceRoot
-$pandocSource = $prepared.Path
-$pandocSourceDir = [System.IO.Path]::GetDirectoryName($pandocSource)
-$resourcePath = $WorkspaceRoot
-if (-not [string]::IsNullOrWhiteSpace($pandocSourceDir) -and $pandocSourceDir -ne $WorkspaceRoot) {
-  $resourcePath = "$WorkspaceRoot;$pandocSourceDir"
-}
- foreach ($f in $prepared.Fixes) {
-  Write-Host "[preflight/fix] $f"
- }
- foreach ($w in $prepared.Warnings) {
-  Write-Warning $w
- }
-
+$minimalLayout = [System.IO.Path]::GetFileName($resolvedReference) -ne 'legacy_thesis_reference.docx'
 if ([string]::IsNullOrWhiteSpace($OutputPath)) {
   $sourceBase = [System.IO.Path]::GetFileNameWithoutExtension($resolvedSource)
   $OutputPath = Join-Path $WorkspaceRoot ("output\submission\docx\{0}.docx" -f $sourceBase)
@@ -633,147 +803,90 @@ if ([string]::IsNullOrWhiteSpace($OutputPath)) {
   $OutputPath = Resolve-ProjectPath -Root $WorkspaceRoot -RelativePath $OutputPath
 }
 
-$buildOutput = [System.IO.Path]::ChangeExtension($OutputPath, '.build.tmp.docx')
-
-if (Test-Path -LiteralPath $buildOutput) {
-  Remove-Item -LiteralPath $buildOutput -Force
-}
-
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-
-if ($resolvedBibliography -and (Test-Path -LiteralPath $resolvedBibliography)) {
-  & pandoc `
-    $pandocSource `
-    '--from' 'markdown+pipe_tables+raw_attribute+grid_tables' `
-    '--to' 'docx' `
-    '--standalone' `
-    '--citeproc' `
-    "--bibliography=$resolvedBibliography" `
-    "--resource-path=$resourcePath" `
-    "--reference-doc=$resolvedReference" `
-    "--lua-filter=$resolvedFilter" `
-    '--output' $buildOutput
-} else {
-  & pandoc `
-    $pandocSource `
-    '--from' 'markdown+pipe_tables+raw_attribute+grid_tables' `
-    '--to' 'docx' `
-    '--standalone' `
-    '--citeproc' `
-    "--resource-path=$resourcePath" `
-    "--reference-doc=$resolvedReference" `
-    "--lua-filter=$resolvedFilter" `
-    '--output' $buildOutput
-}
-
-if ($LASTEXITCODE -ne 0) {
-  throw "Pandoc export failed."
-}
-
-$tmp = Join-Path $env:TEMP ('docx_tables_' + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Force -Path $tmp | Out-Null
-$zipForExpand = $null
-$zipForCompress = $null
+$tempRoot = [System.IO.Path]::GetFullPath($env:TEMP)
+$tempDir = Join-Path $tempRoot ('md_to_docx_' + [guid]::NewGuid().ToString('N'))
+$packagePath = Join-Path $tempDir 'package'
+$rendered = Join-Path $tempDir 'pandoc.docx'
+$publishPath = $null
 
 try {
-  $zipForExpand = Join-Path $env:TEMP ('docx_tables_' + [guid]::NewGuid().ToString('N') + '.zip')
-  Copy-Item -LiteralPath $buildOutput -Destination $zipForExpand -Force
-  Expand-Archive -LiteralPath $zipForExpand -DestinationPath $tmp -Force
+  New-Item -ItemType Directory -Path $tempDir | Out-Null
+  $prepared = Prepare-MarkdownForPandoc -SourcePath $resolvedSource -WorkspaceRoot $WorkspaceRoot -TempDir $tempDir
+  foreach ($fix in $prepared.Fixes) { Write-Host "[preflight/fix] $fix" }
+  foreach ($warning in $prepared.Warnings) { Write-Warning $warning }
 
-  $documentPath = Join-Path $tmp 'word\document.xml'
-  [xml]$doc = Get-Content -Raw -Encoding UTF8 $documentPath
+  $sourceDir = [System.IO.Path]::GetDirectoryName($resolvedSource)
+  $resourcePath = (@($WorkspaceRoot, $sourceDir) | Select-Object -Unique) -join [System.IO.Path]::PathSeparator
+  $pandocArgs = @(
+    $prepared.Path
+    '--from', 'markdown+pipe_tables+raw_attribute+grid_tables'
+    '--to', 'docx'
+    '--standalone'
+    '--citeproc'
+    "--resource-path=$resourcePath"
+    "--reference-doc=$resolvedReference"
+    "--lua-filter=$resolvedFilter"
+    '--output', $rendered
+  )
+  if ($resolvedBibliography -and (Test-Path -LiteralPath $resolvedBibliography)) {
+    $pandocArgs += "--bibliography=$resolvedBibliography"
+  }
+  & pandoc @pandocArgs
+  if ($LASTEXITCODE -ne 0) { throw "Pandoc export failed (exit code $LASTEXITCODE)." }
+
+  [System.IO.Compression.ZipFile]::ExtractToDirectory($rendered, $packagePath)
+  $documentPath = Join-Path $packagePath 'word\document.xml'
+  [xml]$doc = Get-Content -Raw -Encoding UTF8 -LiteralPath $documentPath
   $nsm = New-Object System.Xml.XmlNamespaceManager($doc.NameTable)
-  $nsm.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
-  $wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+  $nsm.AddNamespace('w', $wNs)
+  $nsm.AddNamespace('m', 'http://schemas.openxmlformats.org/officeDocument/2006/math')
+  $nsm.AddNamespace('wp', 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing')
+  $nsm.AddNamespace('pic', 'http://schemas.openxmlformats.org/drawingml/2006/picture')
+  $nsm.AddNamespace('a', 'http://schemas.openxmlformats.org/drawingml/2006/main')
 
-  $tables = @($doc.SelectNodes('//w:tbl', $nsm))
-  foreach ($tbl in $tables) {
-    $tblPr = $tbl.SelectSingleNode('w:tblPr', $nsm)
-    if ($null -eq $tblPr) {
-      $tblPr = $doc.CreateElement('w', 'tblPr', $wNs)
-      [void]$tbl.PrependChild($tblPr)
-    }
-
-    $tblBorders = Ensure-Child -Parent $tblPr -LocalName 'tblBorders' -Doc $doc -NamespaceManager $nsm -NamespaceUri $wNs
-    Set-Border -Borders $tblBorders -Name 'top' -Value 'single' -Size '12' -Doc $doc -NamespaceManager $nsm -NamespaceUri $wNs
-    Set-Border -Borders $tblBorders -Name 'bottom' -Value 'single' -Size '12' -Doc $doc -NamespaceManager $nsm -NamespaceUri $wNs
-    foreach ($borderName in 'left', 'right', 'insideH', 'insideV') {
-      Set-Border -Borders $tblBorders -Name $borderName -Value 'nil' -Size '0' -Doc $doc -NamespaceManager $nsm -NamespaceUri $wNs
-    }
-
-    $rows = @($tbl.SelectNodes('w:tr', $nsm))
-    foreach ($row in $rows) {
-      foreach ($tc in @($row.SelectNodes('w:tc', $nsm))) {
-        $tcPr = $tc.SelectSingleNode('w:tcPr', $nsm)
-        if ($null -eq $tcPr) {
-          $tcPr = $doc.CreateElement('w', 'tcPr', $wNs)
-          [void]$tc.PrependChild($tcPr)
-        }
-        $tcBorders = Ensure-Child -Parent $tcPr -LocalName 'tcBorders' -Doc $doc -NamespaceManager $nsm -NamespaceUri $wNs
-        foreach ($borderName in 'top', 'left', 'bottom', 'right', 'insideH', 'insideV') {
-          Set-Border -Borders $tcBorders -Name $borderName -Value 'nil' -Size '0' -Doc $doc -NamespaceManager $nsm -NamespaceUri $wNs
-        }
-      }
-    }
-
-    if ($rows.Count -gt 0) {
-      foreach ($tc in @($rows[0].SelectNodes('w:tc', $nsm))) {
-        $tcBorders = $tc.SelectSingleNode('w:tcPr/w:tcBorders', $nsm)
-        Set-Border -Borders $tcBorders -Name 'top' -Value 'single' -Size '12' -Doc $doc -NamespaceManager $nsm -NamespaceUri $wNs
-        Set-Border -Borders $tcBorders -Name 'bottom' -Value 'single' -Size '8' -Doc $doc -NamespaceManager $nsm -NamespaceUri $wNs
-      }
-      foreach ($tc in @($rows[$rows.Count - 1].SelectNodes('w:tc', $nsm))) {
-        $tcBorders = $tc.SelectSingleNode('w:tcPr/w:tcBorders', $nsm)
-        Set-Border -Borders $tcBorders -Name 'bottom' -Value 'single' -Size '12' -Doc $doc -NamespaceManager $nsm -NamespaceUri $wNs
-      }
+  $explicitDrawings = Restore-ImageMetadata $doc $prepared
+  $tables = $doc.SelectNodes('//w:tbl', $nsm)
+  foreach ($table in $tables) { Set-AcademicTable $table $minimalLayout }
+  if ($minimalLayout) {
+    $headings = Convert-HeadingsToMinimalBody $doc
+    Set-MinimalBodyLayout $doc $headings $explicitDrawings
+    foreach ($p in $doc.SelectNodes('//w:tc//w:p', $nsm)) {
+      [void](Set-MinimalParagraph $p 'left' -KeepAlignment)
     }
   }
-
-  $minimalBodyHeadings = Convert-HeadingsToMinimalBody -Doc $doc -NamespaceManager $nsm -NamespaceUri $wNs
-  $minimalCaptions = Clear-MinimalCaptionJustification -Doc $doc -NamespaceManager $nsm -NamespaceUri $wNs
-  $legacyBibliography = Apply-LegacyBibliographyFormatting -Doc $doc -NamespaceManager $nsm -NamespaceUri $wNs
-
+  Set-OoxmlPropertyOrder $doc
   $doc.Save($documentPath)
-  $compatibilityMode = Set-ModernWordCompatibilityMode -PackageRoot $tmp
+  $compatibilityMode = Set-ModernWordCompatibilityMode -PackageRoot $packagePath
 
-  if (Test-Path -LiteralPath $OutputPath) {
-    Remove-Item -LiteralPath $OutputPath -Force
-  }
-  if (Test-Path -LiteralPath $buildOutput) {
-    Remove-Item -LiteralPath $buildOutput -Force
-  }
-
-  $zipForCompress = Join-Path $env:TEMP ('docx_tables_' + [guid]::NewGuid().ToString('N') + '.zip')
-  $zip = [System.IO.Compression.ZipFile]::Open($zipForCompress, [System.IO.Compression.ZipArchiveMode]::Create)
+  $outputDir = [System.IO.Path]::GetDirectoryName($OutputPath)
+  [void][System.IO.Directory]::CreateDirectory($outputDir)
+  $publishPath = Join-Path $outputDir ('.md_to_docx_' + [guid]::NewGuid().ToString('N') + '.tmp')
+  $zip = [System.IO.Compression.ZipFile]::Open($publishPath, [System.IO.Compression.ZipArchiveMode]::Create)
   try {
-    foreach ($file in Get-ChildItem -LiteralPath $tmp -Recurse -File) {
-      $relative = $file.FullName.Substring($tmp.Length).TrimStart('\', '/')
-      $entryName = $relative -replace '\\', '/'
-      [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $entryName)
+    foreach ($file in Get-ChildItem -LiteralPath $packagePath -Recurse -File) {
+      $entry = $file.FullName.Substring($packagePath.Length + 1).Replace('\', '/')
+      [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $entry)
     }
   } finally {
     $zip.Dispose()
   }
+  if (Test-Path -LiteralPath $OutputPath) {
+    [System.IO.File]::Replace($publishPath, $OutputPath, [NullString]::Value)
+  } else {
+    [System.IO.File]::Move($publishPath, $OutputPath)
+  }
 
-  Move-Item -LiteralPath $zipForCompress -Destination $buildOutput -Force
-  Move-Item -LiteralPath $buildOutput -Destination $OutputPath -Force
   Write-Host "Built $OutputPath"
   Write-Host "Styled tables: $($tables.Count)"
-  Write-Host "Converted headings to minimal body text: $minimalBodyHeadings"
-  Write-Host "Cleared caption centering: $minimalCaptions"
-  Write-Host "Formatted bibliography paragraphs: $legacyBibliography"
+  if ($minimalLayout) { Write-Host "Converted headings to minimal body text: $($headings.Count)" }
   Write-Host "Word compatibility mode: $compatibilityMode"
 } finally {
-  if ($prepared -and $prepared.TempDir -and (Test-Path -LiteralPath $prepared.TempDir)) {
-    Remove-Item -LiteralPath $prepared.TempDir -Recurse -Force
+  if ($publishPath -and (Test-Path -LiteralPath $publishPath)) {
+    Remove-Item -LiteralPath $publishPath -Force
   }
-  if ($zipForExpand -and (Test-Path -LiteralPath $zipForExpand)) {
-    Remove-Item -LiteralPath $zipForExpand -Force
-  }
-  if ($zipForCompress -and (Test-Path -LiteralPath $zipForCompress)) {
-    Remove-Item -LiteralPath $zipForCompress -Force
-  }
-  if (Test-Path $tmp) {
-    Remove-Item -LiteralPath $tmp -Recurse -Force
+  if ((Split-Path -Parent ([System.IO.Path]::GetFullPath($tempDir))) -eq $tempRoot.TrimEnd('\', '/') -and
+      (Test-Path -LiteralPath $tempDir)) {
+    Remove-Item -LiteralPath $tempDir -Recurse -Force
   }
 }

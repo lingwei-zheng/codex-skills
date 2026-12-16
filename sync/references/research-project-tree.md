@@ -25,7 +25,7 @@ project/
       work/<fig_id>/               # on demand: contracts, .drawio, plot source CSVs, visual QA
     tables/                        # on demand: current manuscript and plot source tables
     derived/                       # on demand: intermediate datasets and models
-    qa/                            # on demand: layout screenshots, offline bilingual HTML, audits, logs
+    qa/                            # on demand: English Word/PDF layout screenshots, audits, logs
     archive/YYYY-MM-DD_<stage>/     # on demand: frozen runs, prior audits, closed branches, layout migrations
   paper/
     methods_results.md
@@ -34,11 +34,8 @@ project/
     manuscript.md                  # from drafting onward
     supplement.md                  # from drafting onward
     references.bib                 # from drafting onward
-    manuscript.en.docx / manuscript.en.pdf
-    manuscript.zh-CN.docx / manuscript.zh-CN.pdf
-    supplement.en.docx / supplement.en.pdf
-    supplement.zh-CN.docx / supplement.zh-CN.pdf
-    translations/                  # on demand: manuscript.zh-CN.md, supplement.zh-CN.md
+    manuscript.en.docx / manuscript.en.pdf  # current English reading copies, PDF when exported
+    supplement.en.docx / supplement.en.pdf  # current English reading copies, PDF when exported
     review/                        # on demand
       rounds/YYYY-MM-DD_<purpose>/ # on demand: internal review rounds and annotated originals
       peer_review/                 # on demand: referee reports

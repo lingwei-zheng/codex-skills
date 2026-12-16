@@ -1,15 +1,6 @@
 ---
 name: engineering-figure-agent
-description: >-
-  Use when the user needs to execute an already scoped engineering or
-  research-paper figure brief, including system architecture diagrams,
-  algorithm workflows, hardware schematics, mechanism diagrams, graphical
-  abstracts, editable Draw.io diagrams, redraws, or image edits.
-  Uses the official OpenAI image path by default, with Gemini, Nano Banana, and
-  other providers retained as explicit opt-in compatibility paths.
-  For conceptual framework or experiment-design figures whose theory,
-  variables, mechanisms, or claim-evidence boundaries are not yet reviewed, use
-  conceptual-figure-workflow first.
+description: Render or revise scoped schematics, graphical abstracts and workflows. Use drawio for exact editable topology, conceptual-figure-workflow for unresolved theory and nature-figure for data plots.
 ---
 
 # Engineering Figure Agent

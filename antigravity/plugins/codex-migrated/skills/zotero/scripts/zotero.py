@@ -453,9 +453,9 @@ def find_item(*, item_key: str | None, query_text: str | None) -> dict[str, Any]
     if not matches:
         exit_with(f"No top-level Zotero items matched query: {query_text}")
     if len(matches) > 1:
-        print(
-            f"warning: {len(matches)} matches; using first result {matches[0].get('key')}",
-            file=sys.stderr,
+        exit_with(
+            f"{len(matches)} Zotero matches. Search and identify the intended "
+            "record, then use cite --item-key."
         )
     return matches[0]
 
@@ -669,11 +669,16 @@ def cmd_cite(args: argparse.Namespace) -> None:
     if not item_key:
         exit_with("Matched Zotero item has no key")
 
-    citekey, added = append_bib_entry(
-        Path(args.bib).expanduser().resolve(), export_bibtex(item_key)
-    )
-    citation = f"\\cite{{{citekey}}}" if args.tex else f"[@{citekey}]"
     target = Path(args.tex or args.markdown).expanduser().resolve()
+    bib = Path(args.bib).expanduser().resolve()
+    if target == bib or (target.exists() and bib.exists() and target.samefile(bib)):
+        exit_with("The draft and bibliography must be separate files")
+    if args.marker:
+        text = target.read_text(encoding="utf-8") if target.is_file() else ""
+        if args.marker not in text:
+            exit_with(f"Marker not found in {target}: {args.marker!r}")
+    citekey, added = append_bib_entry(bib, export_bibtex(item_key))
+    citation = f"\\cite{{{citekey}}}" if args.tex else f"[@{citekey}]"
     insert_citation(target, citation, args.marker)
     dump_json(
         {

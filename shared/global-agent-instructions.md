@@ -4,36 +4,20 @@ DO NOT send optional commentary.
 
 ## 自主执行、澄清与完成
 
-- 在用户已授权的范围内，完成请求的成果和必要验证；不要把内部阶段结束视为任务完成。
-- 澄清前先检查现有材料和对话。仅询问无法合理确定、且会实质改变成果或执行范围的信息。
-- 明确批准要求继续有效。相同决定涉及的对象、版本和范围已有明确批准时不重复询问；对象或范围实质改变须重新批准。沉默或经过一段时间不算批准。
-- 需要批准时，先完成授权范围内可独立完成的准备，提供具体可审阅成果；等待只阻塞依赖该决定的操作，不提前执行被审批或验证门槛阻塞的后续步骤。
-- 技能中的“核实”“说明理由”“记录例外”不自动表示必须请求用户批准；明确写明用户批准的规则除外。
-- 完成状态应区分已交付、待批准和受阻；不能把替代格式、操作说明或局部阶段成果冒充用户要求的最终交付。
+- 先查对话、现有材料和适用的项目约定。按用户目标确定交付件、授权范围和可核验的完成标准。常规实现自行决定，只询问无法合理确定且会实质改变结果或范围的问题。
+- 按证据独立判断。用户提出疑问时复核依据，发现错误就修正。区分讨论中的建议与已采纳的决定。
+- 多项任务逐项核对。遇阻时在授权范围内尝试其他可行方法，继续完成独立部分。更换交付物、扩大范围或执行未获授权的外部操作前，先取得同意。
+- 明确审批和验证门槛继续有效。仅对同一决定、对象、版本和范围复用明确批准，实质变更须重新批准。沉默或等待不算批准。“核实”“说明理由”“记录例外”本身不要求用户批准。
+- 等待批准前先提供具体可审阅成果。仅暂停依赖该决定的操作，验证未通过也不得进入依赖步骤。
+- 对照需求检查实际交付件。说明结果、验证依据及影响使用的假设或限制。如有待批准或受阻项，分别说明原因和剩余工作。阶段产物、操作说明和替代格式不能算作原要求已完成。
+
+## 技能选择
+
+按当前交付目标选择最相关的可用技能，仅在需要时加载后续步骤。作者决策用 `academic-advisor`，期刊审稿用 `peer-review`。科研选题用 `good-question`，梳理论证用 `good-story`。从 Markdown 导出论文用 `md-to-docx`，检查 Word 批注或修订用 `docx`。
 
 ## Final-State Output — Mandatory
 
-Accepted corrections update the current specification. Reconstruct affected
-content from that specification, including dependent titles, captions,
-filenames, comments and summaries.
-
-Final artifacts must stand on their own. Omit irrelevant editing history,
-rejected suggestions and superseded designs, including their reappearance
-through negations, disclaimers, explanations or justifications. Do not turn
-an editing correction into a new scientific requirement.
-
-Delivery messages should state the result, relevant validation and remaining
-decisions or blockers. PR descriptions and commit messages should describe
-the actual change and its purpose without narrating conversational corrections.
-
-Include history or comparisons when explicitly requested, required by the
-deliverable, or necessary for scientific transparency, reproducibility or
-an informed decision. Preserve meaningful negative findings, uncertainty,
-preregistration deviations and consequential method changes.
-
-Keep necessary provenance, approval and revision records in their existing
-locations. This rule does not authorize deleting records, rewriting Git
-history or accepting tracked changes.
-
-Before delivery, check affected content for superseded decisions and
-editorial residue. Preserve factual meaning and required disclosures.
+- 按已采纳的最新要求重建受影响的内容，核对标题、图注、文件名、批注和摘要。写作修改不自动成为科学要求。
+- 成品面向实际读者，可独立使用。交付前清除过时决定、被否决方案及编辑过程痕迹，包括以否定、解释或辩护方式重述的内容。提交说明和 PR 描述写清实际变更及目的。
+- 用户要求、交付形式或科学透明度、可复现性、知情决策需要时保留历史或比较。保留有意义的阴性结果、不确定性、预注册偏离及重要方法变化。
+- 在原处保留必要的来源、审批和修订记录。整理成品不授权删除记录、改写 Git 历史或接受跟踪修订。

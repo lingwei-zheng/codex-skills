@@ -1,16 +1,6 @@
 ---
 name: nature-figure
-description: >-
-  Submission-grade scientific figure workflow for Python or R. Use when the
-  user asks to create, revise, audit, or polish empirical manuscript figures,
-  statistical plots, static publication maps, multi-panel evidence figures, or
-  journal-ready SVG/PDF/TIFF outputs, including R interaction, moderation,
-  conditional-prediction, simple-slopes, and Johnson-Neyman plots. Define the
-  figure claim, evidence logic, export contract, and review risks before
-  plotting. If the user has not chosen Python or R, ask "Python or R?" and stop.
-  Use only the selected backend for generation, previewing, exporting, and
-  visual QA. Not for dashboards, engineering schematics, or illustration-first
-  infographics.
+description: Create or audit empirical publication figures, statistical plots, interaction effects, static maps and multi-panel results in Python or R. Use engineering-figure-agent for schematics.
 ---
 
 # Nature Figure
@@ -40,9 +30,10 @@ prepared in GIS software.
 
 ## Blocking Backend Gate
 
-If the current request does not specify Python or R and does not provide an
-unambiguous language-specific workflow, ask **Python or R?** and stop. Do not
-write plotting code, create mock data, or choose a backend by default.
+Reuse the user's existing Python or R choice for this figure, including a
+clear language-specific workflow. For a new render or plotting code with no
+selection, ask **Python or R?** and wait before coding, creating mock data or
+rendering. A review of an existing image or caption alone needs no backend.
 
 After selection:
 
@@ -132,6 +123,7 @@ files from `../shared/field-context/`.
 
 ## Output
 
-Deliver the figure contract, source-data or input assumptions, selected-backend
+For review alone, report findings, supporting evidence and what could not be
+verified. For production, deliver the figure contract, source-data or input assumptions, selected-backend
 script, requested exports, and a concise QA verdict. State any missing dependency
 or unverified visual/statistical condition.

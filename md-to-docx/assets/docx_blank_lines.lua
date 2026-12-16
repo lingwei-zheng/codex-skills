@@ -1,4 +1,4 @@
-local empty_para = pandoc.RawBlock('openxml', '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>')
+local empty_para = pandoc.RawBlock('openxml', '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="auto"/><w:rPr><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:pPr></w:p>')
 
 local function is_body(block)
   return block.t == 'Para' or block.t == 'Plain'

@@ -60,4 +60,4 @@ POST /connector/saveItems
 POST /connector/saveSnapshot
 ```
 
-Use `/connector/import` for importing BibTeX/RIS strings into the currently selected Zotero library or collection. Treat connector writes as Zotero library modifications and confirm with the user before doing them.
+Use `/connector/import` for importing BibTeX/RIS strings into the currently selected Zotero library or collection. Treat connector writes as Zotero library modifications and verify authorization for the exact source and destination before writing.

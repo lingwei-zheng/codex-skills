@@ -1,93 +1,36 @@
 ---
 name: zotero
-description: Use Zotero Desktop to enable/probe the local API, search a local Zotero library, list items/collections/tags, export BibTeX, insert citation keys into LaTeX or Markdown drafts, read indexed full text when requested, and import BibTeX/RIS records into Zotero through the connector server. Use when the user mentions Zotero, citations, references.bib, BibTeX export, local Zotero API, localhost:23119, or adding citations from a Zotero library.
+description: Use the local Zotero Desktop helper for library queries, BibTeX export, draft citations, requested full text or authorized imports. Skip when supplied references suffice.
 ---
 
 # Zotero
 
-Use this skill to operate the user's local Zotero Desktop library.
+Run `python scripts/zotero.py <command>` from this skill directory (Python 3,
+standard library). Use `<command> --help` for options and
+[local API routes](references/local-api-routes.md) for endpoint details.
 
-Core helper:
+## Choose the operation
 
-```bash
-python <plugin-root>/skills/zotero/scripts/zotero.py <command>
-```
+Start with `status --json`. Check the service needed for this task. The local
+API and Connector use separate routes on `127.0.0.1:23119`. If setup is needed,
+obtain permission for settings changes or restarts unless already authorized.
+The Windows restart helper forcibly closes Zotero. Prefer a normal restart
+and recheck status. Never force-close it for a search.
 
-(On POSIX systems where `python3` is required, use `python3`.) Resolve `<plugin-root>` by going two directories up from this `SKILL.md` file.
-
-The helper is stdlib-only and connects directly to Zotero Desktop's local HTTP server on `http://127.0.0.1:23119`.
-
-## Fast starts
-
-Check readiness in one command:
-
-```bash
-python <plugin-root>/skills/zotero/scripts/zotero.py status --json
-```
-
-Enable the local API and restart Zotero if needed:
-
-```bash
-python <plugin-root>/skills/zotero/scripts/zotero.py enable --restart
-```
-
-Search and export citation data:
-
-```bash
-python <plugin-root>/skills/zotero/scripts/zotero.py search "transformer" --json
-python <plugin-root>/skills/zotero/scripts/zotero.py export-bibtex --out references.bib
-```
-
-Insert a citation from Zotero into a draft and keep `references.bib` in sync:
-
-```bash
-python <plugin-root>/skills/zotero/scripts/zotero.py cite --query "Attention Is All You Need" --tex paper.tex --bib references.bib --marker '<cite>'
-```
-
-## Workflow
-
-1. Start with `status --json`. Do not rediscover prefs, ports, or profile paths manually unless the helper fails.
-2. If `local_api_enabled_pref` is false, run `enable --restart` when the user asked you to operate Zotero. This updates Zotero's local preference and restarts Zotero so port `23119` comes up.
-3. Use read-only local API commands for normal work:
-   - `inventory` for item/collection/tag summaries.
-   - `search <query>` for papers/items.
-   - `export-bibtex` or `sync-bib` for `.bib` files.
-   - `cite` for inserting a citation into a draft.
-4. Only retrieve attachment file URLs or full text when the user asks for PDFs, attachment paths, or full-text content.
-5. Treat Zotero library writes as explicit write actions. Before `import-bibtex`, `import-ris`, or connector save commands, confirm the exact record/source and destination unless the user's prompt already explicitly asked to add/import it.
-
-## Common commands
-
-```bash
-# Readiness and route map
-python <plugin-root>/skills/zotero/scripts/zotero.py status --json
-python <plugin-root>/skills/zotero/scripts/zotero.py probe --json
-
-# Library inventory
-python <plugin-root>/skills/zotero/scripts/zotero.py inventory
-python <plugin-root>/skills/zotero/scripts/zotero.py collections
-python <plugin-root>/skills/zotero/scripts/zotero.py tags
-
-# Search and export
-python <plugin-root>/skills/zotero/scripts/zotero.py search "BERT"
-python <plugin-root>/skills/zotero/scripts/zotero.py export-bibtex --out references.bib
-python <plugin-root>/skills/zotero/scripts/zotero.py export-bibtex --item-key PXW99EKT
-python <plugin-root>/skills/zotero/scripts/zotero.py citations --style apa --json
-
-# Draft editing
-python <plugin-root>/skills/zotero/scripts/zotero.py cite --item-key PXW99EKT --tex paper.tex --bib references.bib --marker '<cite>'
-python <plugin-root>/skills/zotero/scripts/zotero.py cite --query "BERT" --markdown notes.md --bib references.bib --marker '<cite>'
-
-# Attachments and full text; use only on request
-python <plugin-root>/skills/zotero/scripts/zotero.py children PXW99EKT --json
-python <plugin-root>/skills/zotero/scripts/zotero.py fulltext 2JAZS9U8 --out attention-fulltext.txt
-python <plugin-root>/skills/zotero/scripts/zotero.py file-url 2JAZS9U8
-
-# Writes to Zotero; confirm first unless explicitly requested
-python <plugin-root>/skills/zotero/scripts/zotero.py selected-target --json
-python <plugin-root>/skills/zotero/scripts/zotero.py import-bibtex --file new-reference.bib --yes
-python <plugin-root>/skills/zotero/scripts/zotero.py import-ris --file new-reference.ris --yes
-```
+- **Read the library** with `inventory`, `collections`, `tags` or
+  `search "keywords" --with-bibtex-keys --json`. Retrieve `children`, attachment
+  `file-url` or indexed `fulltext` only on request.
+- **Write local files** only within the requested scope. Check the destination
+  before `export-bibtex --out references.bib` or `sync-bib`, which can replace
+  an existing bibliography. For a draft, verify the work and insertion point.
+  Use `cite --item-key KEY --markdown paper.md --bib references.bib --marker '<cite>'`
+  (or `--tex paper.tex`). Omitting the marker appends a citation. Verify both
+  files and the key after writing.
+- **Import records** via the Connector. Check `selected-target --json` and the
+  exact source against the requested destination. Reuse explicit authorization
+  for that import or confirm before writing. Run `import-bibtex --file FILE --yes`
+  or `import-ris --file FILE --yes`. If the result is uncertain, check the
+  destination before retrying to avoid duplicates.
 
 ## Output standards
 
@@ -96,7 +39,3 @@ python <plugin-root>/skills/zotero/scripts/zotero.py import-ris --file new-refer
 - For `.bib` export, return the absolute output path and entry count.
 - For draft citation insertion, report the edited file, inserted citation key, and updated `.bib` path.
 - For blockers, name the exact gate: Zotero app missing, local API disabled, port closed, connector unavailable, no matching item, or write not confirmed.
-
-## Route details
-
-Read `references/local-api-routes.md` only when you need endpoint details beyond the helper commands.

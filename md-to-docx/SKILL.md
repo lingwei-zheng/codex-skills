@@ -1,36 +1,21 @@
 ---
 name: md-to-docx
-description: Use when exporting or rebuilding a Markdown-first manuscript as Word, especially when Pandoc formatting, citations, images, tables, or TeX equations must remain stable.
+description: Export or rebuild a Markdown-first manuscript as Word while preserving Pandoc citations, images, tables, and TeX equations.
 ---
 
-# Md To Docx
+# Markdown to Word
 
-Use this skill when the workspace is Markdown-first and the user wants a Word export.
+1. Use the [paper review and submission workflow](references/paper-review-and-submission.md) to select the English manuscript and supplement outputs.
+2. Read `.codex/project.yaml` when present. Resolve the manuscript, bibliography, Word reference, and Lua filter using the [renderer workflow](references/workflow.md).
+3. Run [the renderer](scripts/build_md_to_docx.ps1) for each input. Review preflight messages for malformed math, missing images, and HTML tables.
+4. Verify the export in modern Word compatibility mode (`compatibilityMode=15`). Check that formulas are editable OMML and that Unicode minus signs (`−`, U+2212) survive any Word re-save.
 
-## Workflow
+## Minimal academic format
 
-1. For a research paper and supplement, use the [paper review and submission workflow](references/paper-review-and-submission.md) to choose the input and output files for the current stage.
-2. Read `.codex/project.yaml` when present and reuse `reference_docx`, `bibliography`, `docx_blank_line_filter`, and the current manuscript path.
-3. If the project does not define `reference_docx` or `docx_blank_line_filter`, fall back to bundled assets in `assets/`.
-   - The bundled `assets/default_reference.docx` is the standard minimal academic-paper template.
-   - The older thesis-style template is retained as `assets/legacy_thesis_reference.docx` for explicit opt-in use only.
-4. Render each selected input with `scripts/build_md_to_docx.ps1`.
-5. Review preflight fixes and warnings, especially malformed math, HTML tables, and missing images.
-6. For the minimal academic-paper template, verify that Word headings were converted to Normal/body paragraphs with direct bold/italic formatting.
-7. Verify the exported `.docx` is saved in modern Word compatibility mode (`compatibilityMode=15`) when OMML equations are present.
-8. Review hyphen/en dash usage before submission: use hyphens for compound adjectives and reserve en dashes for value, date, page, or similar ranges.
+- Use 12 pt Times New Roman with uniform 1.5 line spacing, including captions, table titles and notes, and hanging-indent references. Justify body text and references. Left-align section headings, captions, table titles, and notes.
+- Use a centered bold title and direct heading formatting. Use bold at the first level, bold italic at the second, and italic at deeper levels. Keep conventional front and back matter unnumbered.
+- Center borderless captioned figures at full printable width (6.5 in on Letter), subject to the page height and any explicit image dimensions. Retain figure scale across page breaks.
+- Use plain blank paragraphs without pagination flags or black-dot formatting marks. Keep captions and notes adjacent to their displays. Start `1. Introduction` on page 2 when preceded by the Abstract, and place three plain blank lines before subsequent major sections.
+- Use the bundled `assets/default_reference.docx` by default. Select `assets/legacy_thesis_reference.docx` explicitly for thesis formatting.
 
-## Guardrails
-
-- When formatting regressions affect tables, preserve the OOXML post-processing step instead of simplifying the Pandoc command.
-- Treat the bundled minimal academic-paper reference docx as the global default style, but let explicit parameters and project YAML override it when a project needs a different house style.
-- Minimal academic exports should not rely on Word Heading styles: title and first-level headings use Normal/body paragraphs with bold; second-level headings use bold italic; third-level and lower headings use italic. Main-text section numbers are inserted as plain text prefixes, such as `1.`, `2.1.`, and `2.1.1.`.
-- Figure and table captions remain body paragraphs with default paragraph alignment; do not force them to be centered.
-- Reference-list paragraphs use the legacy thesis-style hanging indent and double line spacing for readability.
-- Prefer Pandoc-native Markdown images (`![](...)`) and tables over raw HTML blocks to avoid layout drift in Word exports.
-- Use `$...$` for inline equations and `$$...$$` for display equations. Do not use ````math` fences or place code backticks inside `$...$`.
-- Verify important equations are Word OMML objects when Pandoc reports a TeX conversion warning.
-- If Word shows the Compatibility Checker warning that equations may be converted to images, inspect `word/settings.xml`; `compatibilityMode=11` is the usual cause and should be upgraded to `15` for modern `.docx` exports.
-- Treat `letter–letter` en dash patterns as review warnings, not automatic replacements. Likely compound adjectives should use hyphens, valid ranges should keep en dashes, and reference titles or fixed terms should be inspected manually.
-
-For parameter details and project-path fallback rules, read [workflow.md](references/workflow.md).
+Use Pandoc Markdown for images and tables, `$...$` for inline math, and `$$...$$` for display math. Review suspicious letter–letter en dashes in context. Use hyphens for compound words and en dashes for ranges.

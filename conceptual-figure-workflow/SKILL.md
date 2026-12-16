@@ -1,6 +1,6 @@
 ---
 name: conceptual-figure-workflow
-description: Use when the user wants a conceptual framework figure, experiment design diagram, thesis framework, research mechanism diagram, theoretical model figure, variable relationship diagram, or paper overview schematic. This skill first uses academic-research to review the theory structure, research question, variables, mechanisms, hypotheses, and claim-evidence boundaries, then produces a figure brief for engineering-figure-agent to execute.
+description: Review a research framework, mechanism or study design before drawing. Resolve variables, evidence and relationships into a figure brief for engineering-figure-agent.
 ---
 
 # Conceptual Figure Workflow

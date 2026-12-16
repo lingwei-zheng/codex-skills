@@ -32,6 +32,7 @@ Typical repair:
 - use numerals for measurements
 - leave a space between the value and the unit: `25 cm`, `3.2 s`
 - keep statistical symbols and mathematical notation consistent
+- use true minus signs (−, U+2212) rather than hyphens for negative values and subtraction in prose, tables, and equations
 - use en dashes for ranges where appropriate
 
 Do not rewrite numbers into words unless the surrounding house style demands it.

@@ -20,14 +20,13 @@ on-demand paths only when needed.
 | `results/validation.md`, `results/validation.json` | Current validation verdict in either or both formats | Validation runs |
 | `results/figures/`, `results/figures/work/<fig_id>/` | Flat current publication figures and per-figure contracts, Draw.io sources, plot source CSVs, and visual QA | A figure is built or reviewed |
 | `results/tables/`, `results/derived/` | Current manuscript and plot source tables, and on-demand intermediate datasets or models | The analysis regenerates them |
-| `results/qa/` | On-demand layout screenshots, offline bilingual HTML previews, interface and project audits, and logs | QA is run |
+| `results/qa/` | On-demand English Word/PDF layout screenshots, interface and project audits, and logs | QA is run |
 | `results/archive/YYYY-MM-DD_<stage>/` | On-demand frozen runs, prior audits, closed exploration branches, and layout-migration records | A checkpoint is preserved |
 | `paper/methods_results.md` | Methods and numerical results in execution order | A method, sample, estimate, or result interpretation changes |
 | `paper/research_assessment.md` | Advisor assessment, evidence ledger, contribution risk, journal ladder | Positioning, novelty evidence, or journal strategy changes |
 | `paper/writing_outline.md` | Story spine, section plan, figures/tables, terminology, and claim limits | Writing logic or manuscript boundaries change |
 | `paper/manuscript.md`, `paper/supplement.md`, `paper/references.bib` | English Markdown masters and bibliography from drafting onward | The draft or its references change |
-| `paper/manuscript.en.*`, `paper/manuscript.zh-CN.*`, `paper/supplement.en.*`, `paper/supplement.zh-CN.*` | Current readable `.docx` and `.pdf` copies kept flat in `paper/` | An export is verified and the annotated round originals are preserved |
-| `paper/translations/` | On-demand Chinese Markdown sources `manuscript.zh-CN.md` and `supplement.zh-CN.md` | The corresponding source or translation changes |
+| `paper/manuscript.en.docx`, `paper/manuscript.en.pdf`, `paper/supplement.en.docx`, `paper/supplement.en.pdf` | Current English Word reading copies and PDF copies when exported, kept flat in `paper/` | An export is verified and the annotated round originals are preserved |
 | `paper/review/rounds/YYYY-MM-DD_<purpose>/` | On-demand internal review rounds with annotated originals preserved | A new supervisor or author review round is opened |
 | `paper/review/peer_review/` | On-demand referee reports from `peer-review` | A referee report is prepared |
 | `paper/submission/YYYY-MM-DD_<journal>_<stage>/` | On-demand confirmed formal submission and external R1/R2 packages | A journal package is confirmed |

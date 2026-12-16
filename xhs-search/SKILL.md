@@ -1,12 +1,6 @@
 ---
 name: xhs-search
-description: >-
-  Search and read Xiaohongshu content through the user's logged-in Chrome
-  session. Use when the user asks Codex to search Xiaohongshu, XHS, or 小红书,
-  inspect note details, summarize search results, compare posts, or view public
-  user profiles. This skill is read-only and must not publish, comment, reply,
-  like, favorite, save drafts, delete cookies, or perform content-operations
-  workflows.
+description: Search and compare public Xiaohongshu (XHS, 小红书) notes and profiles through the signed-in Chrome session. Read-only discovery and analysis.
 ---
 
 # XHS Search
@@ -29,7 +23,7 @@ Use this skill only for read-only Xiaohongshu content discovery and analysis.
 Run commands from this folder:
 
 ```powershell
-cd C:\Users\Lingwei\.codex\skills\xhs-search
+# Run from the directory containing this SKILL.md.
 python scripts\cli.py check-login
 python scripts\cli.py search-feeds --keyword "关键词"
 python scripts\cli.py get-feed-detail --feed-id FEED_ID --xsec-token XSEC_TOKEN
@@ -50,23 +44,7 @@ The wrapper rejects all non-whitelisted upstream commands.
 
 Read `references/setup.md` only when the user asks to install, configure, or debug the Xiaohongshu bridge.
 
-## Rate Limits
-
-Default wrapper delays:
-
-- `list-feeds`: at least 5 seconds after the previous browser command.
-- `search-feeds`: at least 8 seconds after the previous browser command.
-- `get-feed-detail`: at least 12 seconds after the previous browser command.
-- `user-profile`: at least 12 seconds after the previous browser command.
-
-The wrapper adds 0-4 seconds of random jitter by default and stores timing state in `%USERPROFILE%\.xhs\search_rate_limit.json`.
-
-Optional environment variables:
-
-- `XHS_SEARCH_DELAY_SECONDS`: override the minimum delay for testing or stricter throttling.
-- `XHS_SEARCH_JITTER_SECONDS`: override random jitter.
-- `XHS_SEARCH_STATE_FILE`: use a different rate-limit state file.
-- `XHS_SEARCH_DISABLE_DELAY=1`: disable delay only for local wrapper debugging, not for real Xiaohongshu searching.
+For default delays and local debugging, see [rate limits](references/rate-limits.md).
 
 ## Search Workflow
 

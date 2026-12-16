@@ -1,14 +1,6 @@
 ---
 name: drawio
-description: >-
-  Create or edit native Draw.io diagrams and optionally export editable
-  PNG/SVG/PDF files. Use when the user explicitly requests Draw.io or an
-  editable diagram, or when engineering-figure-agent selects Draw.io for a
-  reviewed, label-heavy conceptual framework, mechanism diagram, architecture,
-  workflow, ER diagram, sequence diagram, network diagram, or other
-  topology-sensitive figure. For unreviewed academic conceptual figures, use
-  conceptual-figure-workflow first; use nature-figure for statistical plots and
-  maps.
+description: Create, edit or export native Draw.io diagrams when editable nodes, connectors or topology matter. Review unresolved academic concepts with conceptual-figure-workflow first.
 ---
 
 # Draw.io

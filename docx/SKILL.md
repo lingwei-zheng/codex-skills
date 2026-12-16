@@ -1,24 +1,14 @@
 ---
 name: docx
-description: Comprehensive `.docx` document handling for Codex, including text extraction, OOXML inspection, safe revision workflows, and Word document creation. Use when Codex needs to open, analyze, rewrite, create, or carefully edit Microsoft Word `.docx` files, especially for academic, business, legal, or review-oriented document tasks.
+description: Read, create or revise Word documents, including OOXML, comments and tracked changes. Use md-to-docx for Markdown-first manuscript exports.
 ---
 
 # Docx
 
-## Overview
-
-Use this skill to work with `.docx` files in a way that is practical for Codex:
-
-- Extract readable text from a Word document
-- Inspect OOXML internals when formatting, comments, or tracked changes matter
-- Generate a new `.docx` from rewritten content
-- Choose a safer workflow for third-party or high-stakes documents
-
-Prefer this skill over ad hoc zip/XML poking when the user explicitly asks to open or modify a Word document.
-
 ## Markdown-First Project Rule
 
-For manuscript exports and returned Word comments or tracked edits, follow the
+For Markdown-first manuscript exports use [md-to-docx](../md-to-docx/SKILL.md).
+For returned manuscript comments or tracked edits, follow the
 [paper review and submission workflow](../md-to-docx/references/paper-review-and-submission.md).
 Use `paths.manuscript.source_of_truth`, `reference_docx` and `bibliography` from
 the project configuration when present.
@@ -32,12 +22,14 @@ the project configuration when present.
 5. If the document is third-party, legal, contractual, academic review, or otherwise high-stakes, do not silently rewrite the original. Extract, revise into a new file, and preserve an audit trail.
 6. For Markdown-first Word exports, prefer the configured Pandoc build when present. Otherwise inspect installed local Pandoc and DOCX capabilities; absence of `.codex/project.yaml` is not a reason to stop.
 
+Run the following PowerShell examples from the skill directory.
+
 ## Reading A DOCX
 
 Run:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "C:\Users\Lingwei\.codex\skills\docx\scripts\extract_docx_text.ps1" -Path "C:\path\to\file.docx"
+& ".\scripts\extract_docx_text.ps1" -Path "C:\path\to\file.docx"
 ```
 
 This script:
@@ -54,7 +46,7 @@ Use this first for proposal abstracts, manuscripts, reports, or administrative d
 Run:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "C:\Users\Lingwei\.codex\skills\docx\scripts\inspect_docx_package.ps1" -Path "C:\path\to\file.docx"
+& ".\scripts\inspect_docx_package.ps1" -Path "C:\path\to\file.docx"
 ```
 
 Use this when you need package-level visibility:
@@ -72,7 +64,7 @@ Read `references/ooxml-map.md` if you need a quick map of the important OOXML pa
 When local Word COM is the suitable route for a new document from finalized text, write plain text to a temporary `.txt` file and run:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "C:\Users\Lingwei\.codex\skills\docx\scripts\write_docx_via_word.ps1" -InputTextPath "C:\path\to\content.txt" -OutputPath "C:\path\to\output.docx"
+& ".\scripts\write_docx_via_word.ps1" -InputTextPath "C:\path\to\content.txt" -OutputPath "C:\path\to\output.docx"
 ```
 
 This workflow uses local Word COM automation to create a `.docx` with paragraph breaks preserved. Prefer it for:

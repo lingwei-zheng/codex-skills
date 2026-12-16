@@ -1,8 +1,9 @@
 # Backend Selection
 
-At the start of a figure task, ask the user to choose **Python or R** if they have
-not already specified a backend. This is a blocking gate: stop after asking and wait
-for the user's answer. Do not infer Python just because the task involves simulation,
+For plotting code or rendering, use the choice already established for this
+figure. If it is unresolved, ask **Python or R?** and wait before implementation.
+An existing-image or caption review alone does not require a backend.
+Do not infer Python just because the task involves simulation,
 NumPy-like data, or custom layout, and do not infer R just because the task is biological
 or omics-adjacent.
 

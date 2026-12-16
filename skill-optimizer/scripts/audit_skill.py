@@ -76,12 +76,7 @@ def validate_skill_frontmatter(frontmatter: str) -> tuple[dict, list[str]]:
         return {}, ["SKILL.md must start with YAML frontmatter delimited by ---"]
 
     if yaml is None:
-        if re.search(r"^[A-Za-z0-9_-]+: .+?:\s+", frontmatter, flags=re.MULTILINE):
-            issues.append(
-                "SKILL.md frontmatter may contain an unquoted colon; use a quoted string or >- block scalar"
-            )
-        parsed = {key: True for key in frontmatter_keys(frontmatter)}
-        return parsed, issues
+        return {}, ["Install PyYAML to validate SKILL.md frontmatter"]
 
     try:
         parsed = yaml.safe_load(frontmatter)
@@ -101,53 +96,34 @@ def validate_skill_frontmatter(frontmatter: str) -> tuple[dict, list[str]]:
     return parsed, issues
 
 
-def parse_simple_yaml(text: str) -> dict:
-    """Parse the small YAML subset used by agents/openai.yaml."""
-    root: dict = {}
-    stack: list[tuple[int, dict]] = [(-1, root)]
-
-    for raw_line in text.splitlines():
-        line = raw_line.rstrip()
-        if not line or line.lstrip().startswith("#"):
-            continue
-        if ":" not in line:
-            continue
-
-        indent = len(line) - len(line.lstrip(" "))
-        key, value = line.strip().split(":", 1)
-        key = key.strip()
-        value = value.strip()
-
-        while len(stack) > 1 and indent <= stack[-1][0]:
-            stack.pop()
-        parent = stack[-1][1]
-
-        if not value:
-            node: dict = {}
-            parent[key] = node
-            stack.append((indent, node))
-            continue
-
-        if (value.startswith('"') and value.endswith('"')) or (
-            value.startswith("'") and value.endswith("'")
-        ):
-            value = value[1:-1]
-        parent[key] = value
-
-    return root
-
-
-def validate_openai_yaml(path: Path) -> list[str]:
-    issues: list[str] = []
-    data = parse_simple_yaml(path.read_text(encoding="utf-8"))
-    interface = data.get("interface")
+def validate_openai_yaml(path: Path, name: str = "") -> list[str]:
+    if yaml is None:
+        return ["Install PyYAML to validate agents/openai.yaml"]
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        return [f"Invalid agents/openai.yaml: {exc}"]
+    if not isinstance(data, dict):
+        return ["agents/openai.yaml must be a mapping"]
+    issues = []
+    policy = data.get("policy", {})
+    if not isinstance(policy, dict) or not isinstance(
+        policy.get("allow_implicit_invocation", True), bool
+    ):
+        issues.append("Expected a policy mapping with boolean allow_implicit_invocation")
+    interface = data.get("interface", {})
     if not isinstance(interface, dict):
-        return ["agents/openai.yaml must contain an interface mapping"]
-
+        return issues + ["agents/openai.yaml interface must be a mapping"]
     for field in ("display_name", "short_description", "default_prompt"):
-        value = interface.get(field)
+        if field not in interface:
+            continue
+        value = interface[field]
         if not isinstance(value, str) or not value.strip():
             issues.append(f"agents/openai.yaml interface.{field} must be a non-empty string")
+        elif field == "default_prompt" and name and not re.search(
+            rf"(?<![\w$-])\${re.escape(name)}(?![\w-])", value
+        ):
+            issues.append(f"agents/openai.yaml default_prompt should mention ${name}")
     return issues
 
 
@@ -214,7 +190,7 @@ def python_script_issues(path: Path) -> list[str]:
 
     if re.search(
         r"(?i)(?:[a-z]:[\\/](?:users|documents and settings)[\\/][^\\/\s]+|"
-        r"/(?:users|home)/[^/\s]+)",
+        r"(?<![a-z0-9_./-])/(?:users|home)/[^/\s]+)",
         text,
     ):
         issues.append(f"{path.name} contains a hardcoded user-specific home path")
@@ -241,6 +217,7 @@ def markdown_link_issues(path: Path) -> list[str]:
 def audit_skill_dir(root: Path, profile: str = "strict") -> list[str]:
     issues: list[str] = []
     skill_md = root / "SKILL.md"
+    parsed_frontmatter = {}
 
     if not skill_md.exists():
         issues.append("Missing SKILL.md")
@@ -250,7 +227,7 @@ def audit_skill_dir(root: Path, profile: str = "strict") -> list[str]:
         parsed_frontmatter, frontmatter_issues = validate_skill_frontmatter(frontmatter)
         issues.extend(frontmatter_issues)
         keys = set(parsed_frontmatter) if parsed_frontmatter else frontmatter_keys(frontmatter)
-        base_allowed = {"name", "description"}
+        base_allowed = {"name", "description", "metadata", "license", "allowed-tools"}
         compat_allowed = {
             "metadata",
             "short-description",
@@ -273,7 +250,7 @@ def audit_skill_dir(root: Path, profile: str = "strict") -> list[str]:
             "COMPACT_MODE",
         }
         allowed = base_allowed if profile == "strict" else (base_allowed | compat_allowed)
-        extra_keys = sorted(keys - allowed)
+        extra_keys = sorted(map(str, keys - allowed))
         if extra_keys:
             issues.append(f"SKILL.md frontmatter has extra fields: {', '.join(extra_keys)}")
         max_skill_lines = 220 if profile == "strict" else 1200
@@ -298,11 +275,12 @@ def audit_skill_dir(root: Path, profile: str = "strict") -> list[str]:
     if profile == "strict":
         for name in FORBIDDEN_DOCS:
             if (root / name).exists():
-                issues.append(f"Remove unnecessary document: {name}")
+                issues.append(f"Check release or setup dependency before pruning: {name}")
 
     openai_yaml = root / "agents" / "openai.yaml"
     if openai_yaml.exists():
-        issues.extend(validate_openai_yaml(openai_yaml))
+        name = parsed_frontmatter.get("name")
+        issues.extend(validate_openai_yaml(openai_yaml, name if isinstance(name, str) else ""))
 
     refs = root / "references"
     if refs.exists():
