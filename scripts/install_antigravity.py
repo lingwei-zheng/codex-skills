@@ -100,7 +100,11 @@ def install_antigravity(
         zotero_dest.unlink()
     elif zotero_dest.exists():
         shutil.rmtree(zotero_dest)
-    shutil.copytree(plugin_source / "skills" / "zotero", zotero_dest)
+    shutil.copytree(
+        plugin_source / "skills" / "zotero",
+        zotero_dest,
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache"),
+    )
     rules_path.write_bytes(rules.encode("utf-8"))
     skills_path.write_bytes(skills_json.encode("utf-8"))
     gemini_path.write_bytes(gemini_md.encode("utf-8"))
