@@ -8,7 +8,7 @@ const setText = (p, t) => { const [o, q] = target(p), v = getP(o, q); if (v && t
 const getAt = p => { const v = getP(LX.D.slides[ST.i], p); return v && typeof v === 'object' ? (v.at || 0) : 0; };
 const setAt = (p, n) => { const s = LX.D.slides[ST.i], v = getP(s, p); if (typeof v === 'string') setP(s, p, {t: v, at: n}); else v.at = n; };
 function commit(fn) { ED.redo = []; ED.undo.push(JSON.stringify(LX.D)); if (ED.undo.length > 80) ED.undo.shift(); fn(); ED.dirty = true; redraw(); }
-const plain = t => String(t || '').replace(/\{(\w+)\}/g, (_, k) => LX.F[k] ? LX.F[k].text : k).replace(/\[[abcems]\|([^\]]+)\]/g, '$1');
+const plain = t => txt(t).replace(/\{(\w+)\}/g, (_, k) => LX.F[k] ? LX.F[k].text : k).replace(/\[[abcems]\|([^\]]+)\]/g, '$1');
 function describe(p) {
   const s = LX.D.slides[ST.i], v = getP(s, p), cut = t => t.length > 34 ? t.slice(0, 33) + '…' : t;
   if (p === 'chart.gap') return '差值标注（尺寸线）'; if (p === 'chart.sig') return '显著性标注'; if (p === 'figure.focus') return '放大到焦点区域';
@@ -161,7 +161,7 @@ function ser(n) { let o = '';
     if (c.nodeType === 3) { o += c.textContent.replace(/[\[\]|]/g, ''); continue; } if (c.nodeType !== 1) continue;
     if (c.dataset.fact) o += `{${c.dataset.fact}}`; else if (c.classList.contains('cite')) o += `[c|${c.textContent}]`;
     else if (c.classList.contains('k')) { const k = ['s', 'a', 'b', 'e', 'm'].find(x => c.classList.contains(x)), t = ser(c); o += t.trim() && k ? `[${k}|${t}]` : t; }
-    else if (c.tagName === 'BR') o += ' '; else o += ser(c); }
+    else if (c.tagName === 'BR') o += '\n'; else o += ser(c); }
   return o; }
 function fmt(elm, kind) {
   const sel = getSelection(); if (!sel.rangeCount) return; const r = sel.getRangeAt(0); if (!elm.contains(r.commonAncestorContainer)) return;
@@ -190,7 +190,7 @@ addEventListener('pointerdown', e => { if (ST.mode !== 'edit' || !ED.editing) re
   if (tp) { const n = $(`#stage .slide.cur [data-path="${tp.dataset.path}"]`); if (n) { e.preventDefault(); editText(n, {clientX: e.clientX, clientY: e.clientY}); } } }, true);
 document.addEventListener('selectionchange', () => { const el = ED.editing, sel = getSelection(); if (el && sel.rangeCount && el.contains(sel.getRangeAt(0).commonAncestorContainer)) ED.range = sel.getRangeAt(0).cloneRange(); });
 function finishText(keep, then) { const elm = ED.editing; if (!elm) return; ED.editing = null; const p = elm.dataset.path, src = getText(p);
-  const t = ser(elm).replace(/\s+/g, ' ').trim();
+  const t = ser(elm).split('\n').map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');  // keep the author's line breaks
   if (then) return commit(() => { if (keep && t !== src) setText(p, t); then(); });
   if (keep && t !== src) commit(() => setText(p, t)); else redraw(); }
 function editText(elm, ev) {
@@ -200,7 +200,7 @@ function editText(elm, ev) {
   if (!r || !elm.contains(r.startContainer)) { r = document.createRange(); r.selectNodeContents(elm); r.collapse(false); } sel.removeAllRanges(); sel.addRange(r); ED.range = r.cloneRange();
   const tb = $('#e-tb'); tb.className = 'txt';
   tb.innerHTML = KINDS.map(([k, n]) => `<button data-f="${k}" title="${n}" class="sw${k === 's' ? ' bold' : ''}"${k === 's' ? '' : ` style="--c:${swatch(cur, k)}"`}>${k === 's' ? 'B' : ''}</button>`).join('') +
-    `<label class="e-pick" title="改强调色（全稿）"><input type="color" value="${(LX.D.meta.tokens || {})['--e'] || '#7a3cff'}"></label><button data-f="clear" title="清除格式">清除</button><i class="e-div"></i><button data-f="num">插入数字</button>` +
+    `<label class="e-pick" title="改强调色（全稿）"><input type="color" value="${(LX.D.meta.tokens || {})['--e'] || '#7a3cff'}"></label><button data-f="clear" title="清除格式">清除</button><span class="e-note" title="Enter 完成，Shift+Enter 换行">⇧⏎ 换行</span><i class="e-div"></i><button data-f="num">插入数字</button>` +
     (lst ? `<i class="e-div"></i><button data-f="up" title="上移">↑</button><button data-f="down" title="下移">↓</button><button data-f="add" title="在下面加一段">＋</button><button data-f="dup" title="复制这一段">⧉</button><button data-f="del" title="删除这一段">✕</button>` : '') +
     `<div class="e-tbx"></div>`;
   placeTB(elm.getBoundingClientRect());
@@ -214,7 +214,8 @@ function editText(elm, ev) {
       if (f === 'up' && k > 0) [A[k - 1], A[k]] = [A[k], A[k - 1]]; else if (f === 'down' && k < A.length - 1) [A[k + 1], A[k]] = [A[k], A[k + 1]];
       else if (f === 'dup') A.splice(k + 1, 0, JSON.parse(JSON.stringify(A[k]))); else if (f === 'add') A.splice(k + 1, 0, {t: 'New paragraph: write a complete sentence here.', at: (A[k] && A[k].at) || 0});
       else if (f === 'del') { if (A.length > 1 || arr === 'notes') A.splice(k, 1); else toast('至少保留一项'); } ED.prev = 99; }); };
-  elm.onkeydown = k => { if (k.key === 'Enter') { k.preventDefault(); finishText(true); } else if (k.key === 'Escape') finishText(false);
+  elm.onkeydown = k => { if (k.isComposing || k.keyCode === 229) return;  // IME (pinyin etc.) uses Enter to confirm a word
+    if (k.key === 'Enter' && k.shiftKey) { k.preventDefault(); document.execCommand('insertLineBreak'); } else if (k.key === 'Enter') { k.preventDefault(); finishText(true); } else if (k.key === 'Escape') finishText(false);
     else if ((k.metaKey || k.ctrlKey) && k.key.toLowerCase() === 'b') { k.preventDefault(); fmt(elm, 's'); }
     else if ((k.metaKey || k.ctrlKey) && ['i', 'u'].includes(k.key.toLowerCase())) k.preventDefault(); };
   elm.onpaste = e => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\s+/g, ' ')); };
@@ -226,7 +227,7 @@ function editLabel(node) {
 <p class="e-hint">${arr ? '用 “ / ” 分行。' : ''}数字只能从“插入数字”里选，会写成 {名字}。</p><div class="e-tbx"></div>`;
   placeTB(node.getBoundingClientRect()); const inp = $('.e-lin', tb); inp.focus(); inp.select();
   const done = () => { const t = inp.value.trim(); if (!t) return hideTB(); commit(() => setP(s, p, arr ? t.split(/\s*\/\s*/) : t)); };
-  inp.onkeydown = e => { if (e.key === 'Enter') done(); if (e.key === 'Escape') hideTB(); };
+  inp.onkeydown = e => { if (e.isComposing || e.keyCode === 229) return; if (e.key === 'Enter') done(); if (e.key === 'Escape') hideTB(); };
   tb.onclick = e => { const f = (e.target.closest('[data-f]') || {}).dataset?.f; if (f === 'ok') done();
     if (f === 'num') { const x = $('.e-tbx', tb); x.innerHTML = factPicker(); bindFactPicker(x, k => { inp.setRangeText(`{${k}}`, inp.selectionStart, inp.selectionEnd, 'end'); inp.focus(); }); placeTB(node.getBoundingClientRect()); } };
   tb.onmousedown = null;
@@ -265,17 +266,20 @@ const LAYOUTS = ['fig', 'paperfig', 'flow', 'close'];
 const layOK = s => LAYOUTS.includes(s.layout) && !LX.STY[ST.style].fixed_layout;
 function layoutButtons(s) { if (!layOK(s)) return LAYOUTS.includes(s.layout) ? '<i class="e-div"></i><span class="e-note">这种风格的版式是固定的</span>' : '';
   const w = s.layout === 'fig' || s.layout === 'paperfig';
-  return `<i class="e-div"></i><button data-f="swap" title="图和文字左右对调">⇄ 对调</button>${w ? '<button data-f="narrow" title="图窄一栏">图 −</button><button data-f="wide" title="图宽一栏">图 ＋</button>' : ''}` +
+  const full = s.layout === 'paperfig' ? `<button data-f="full">${s.wide ? '恢复图文并排' : '宽幅原图'}</button>` : '';
+  if (full && s.wide) return full;
+  return full + `<i class="e-div"></i><button data-f="swap" title="图和文字左右对调">⇄ 对调</button>${w ? '<button data-f="narrow" title="图窄一栏">图 −</button><button data-f="wide" title="图宽一栏">图 ＋</button>' : ''}` +
     (w ? '<button data-f="vtop" title="文字靠上">文字↑</button><button data-f="vmid" title="文字居中">文字·</button><button data-f="vend" title="文字靠下">文字↓</button>' : '') + (s.lay ? '<button data-f="reset">恢复风格默认</button>' : ''); }
 function layoutAct(s, f) { const st = LX.STY[ST.style], L = s.lay || {}, side = L.side || st.fig_side || 'l', k = L.split || 8;
   const set = o => commit(() => { s.lay = {...L, ...o}; });
+  if (f === 'full') return commit(() => { if (s.wide) delete s.wide; else s.wide = true; });
   if (f === 'swap') set({side: side === 'l' ? 'r' : 'l'}); else if (f === 'wide') { if (k < 9) set({split: k + 1}); else toast('最多占 9 栏，文字栏不能再窄'); }
   else if (f === 'narrow') { if (k > 5) set({split: k - 1}); else toast('最少占 5 栏，图再窄就看不清'); }
   else if (f === 'vtop') set({valign: 'start'}); else if (f === 'vmid') set({valign: 'center'}); else if (f === 'vend') set({valign: 'end'}); else if (f === 'reset') commit(() => { delete s.lay; }); }
 function layoutTB(node, s) { const tb = $('#e-tb'); hideTB(); node.classList.add('e-sel'); tb.className = 'lay';
   tb.innerHTML = `<b>版式</b>${layoutButtons(s) || '<span class="e-note">这一页没有可调的版式</span>'}<p class="e-hint">也可以拖动图和文字之间的竖条。宽度按网格吸附，所以页面始终对齐。</p>`;
   tb.onclick = e => { const f = (e.target.closest('[data-f]') || {}).dataset?.f; if (f) layoutAct(s, f); }; placeTB(node.getBoundingClientRect()); }
-function gutter(cur, s) { const g = $('#e-gut'); g.style.display = 'none'; if (!layOK(s) || !(s.layout === 'fig' || s.layout === 'paperfig')) return;
+function gutter(cur, s) { const g = $('#e-gut'); g.style.display = 'none'; if (!layOK(s) || !(s.layout === 'fig' || (s.layout === 'paperfig' && !s.wide))) return;
   const fig = $('figure', cur), notes = $('.notes', cur); if (!fig || !notes) return; const F = fig.getBoundingClientRect(), N = notes.getBoundingClientRect(), R = cur.getBoundingClientRect(), sc = R.width / 1920;
   const left = F.left < N.left, x = left ? (F.right + N.left) / 2 : (N.right + F.left) / 2; Object.assign(g.style, {display: 'block', left: x - 8 + 'px', top: Math.min(F.top, N.top) + 'px', height: Math.max(F.height, N.height) + 'px'});
   const colX = c => R.left + (120 + c * (1712 / 12) - 16) * sc;

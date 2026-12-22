@@ -9,6 +9,54 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 
+def test_string_title_matches_doi_and_search_with_invalid_issued():
+    from crossref_client import CrossrefClient
+
+    hit = {"title": "Urban health", "issued": {"date-parts": [42]},
+           "published-online": {"date-parts": [[2024, 1, 2]]}}
+    client = CrossrefClient()
+    with patch.object(client, "_get", return_value={"message": hit}):
+        assert client.doi_lookup_with_title_check("10.1234/test", "Urban health") == hit
+    items = [{"title": ["Urban health"]}, hit]
+    with patch.object(client, "_get", return_value={"message": {"items": items}}):
+        assert client.title_search("Urban health", 2024) == hit
+
+
+@pytest.mark.parametrize("parts", [None, {}, [], [42], ["2024"], [[]], [[True]], [[2024.5]], [["2024"]]])
+def test_invalid_crossref_date_falls_back(parts):
+    from crossref_client import _extract_year
+
+    record = {"issued": {"date-parts": parts}}
+    assert _extract_year(record) is None
+    record["published-print"] = {"date-parts": [[2023]]}
+    assert _extract_year(record) == 2023
+
+
+def test_missing_or_malformed_title_never_matches():
+    from crossref_client import CrossrefClient, CrossrefUnavailable
+
+    client = CrossrefClient()
+    with patch.object(client, "_get", return_value={"message": {"title": [None, "Urban health"]}}):
+        assert client.doi_lookup_with_title_check("10.1234/test", "Urban health") is None
+        assert client.doi_lookup_with_title_check("10.1234/test", "") is None
+    with patch.object(client, "_get", return_value={"message": {"title": [42]}}):
+        with pytest.raises(CrossrefUnavailable):
+            client.doi_lookup_with_title_check("10.1234/test", "Urban health")
+    with patch.object(client, "_get") as get:
+        assert client.title_search("...") is None
+        get.assert_not_called()
+
+
+@pytest.mark.parametrize("payload", [[], {}, {"message": {"items": [None]}}])
+def test_malformed_response_is_unavailable(payload):
+    from crossref_client import CrossrefClient, CrossrefUnavailable
+
+    with patch("urllib.request.urlopen") as request:
+        request.return_value.__enter__.return_value.read.return_value = json.dumps(payload).encode()
+        with pytest.raises(CrossrefUnavailable):
+            CrossrefClient().title_search("Urban health")
+
+
 def test_title_search_match_at_threshold(monkeypatch):
     """0.70 similarity threshold matches like S2/OpenAlex."""
     from crossref_client import CrossrefClient

@@ -5,8 +5,11 @@ const SLOTS = {fig: [1109, 600], coef: [1680, 250], paperfig: [1109, 620], glyph
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const step = at => at ? ` data-step="${at}"` : '';
 const sp = p => ` data-sp="${p}"`;
-const ed = p => ` data-path="${p}"`;
-const it = x => typeof x === 'string' ? [x, 0] : [x.t, x.at || 0];
+const txt = x => x == null ? '' : typeof x === 'string' ? x : (x.t || '');
+const sz = x => x && typeof x === 'object' && typeof x.size === 'number' ? Math.max(-4, Math.min(3, Math.round(x.size))) : 0;
+const sizeScale = k => k > 0 ? Math.pow(1.08, k) : k < 0 ? Math.pow(0.92, -k) : 1;
+const ed = (p, x) => { const k = sz(x); return ` data-path="${p}"${k ? ` data-sz="${k}"` : ''}`; };
+const it = x => x == null ? ['', 0] : typeof x === 'string' ? [x, 0] : [x.t || '', x.at || 0];
 const V = k => { const f = LX.F[k]; if (!f) { LX.missing.add(k); return 0; } return f.value; };
 function fact(k, tag) {
   const f = LX.F[k];
@@ -14,8 +17,9 @@ function fact(k, tag) {
   return `<${tag} data-fact="${k}"${tag === 'span' ? ` title="${esc(f.how)}"` : ''}>${esc(f.text).replace(/-/g, M)}</${tag}>`;
 }
 function rich(s) {
-  return esc(s).replace(/\{(\w+)\}/g, (_, k) => fact(k, 'span'))
-    .replace(/\[s\|([^\]]+)\]/g, '<strong class="k s">$1</strong>').replace(/\[([abem])\|([^\]]+)\]/g, '<span class="k $1">$2</span>').replace(/\[c\|([^\]]+)\]/g, '<span class="cite">$1</span>');
+  return esc(txt(s)).replace(/\{(\w+)\}/g, (_, k) => fact(k, 'span'))
+    .replace(/\[s\|([^\]]+)\]/g, '<strong class="k s">$1</strong>').replace(/\[([abem])\|([^\]]+)\]/g, '<span class="k $1">$2</span>').replace(/\[c\|([^\]]+)\]/g, '<span class="cite">$1</span>')
+    .replace(/\r\n?|\n/g, '<br>');
 }
 const tx = s => esc(s).replace(/\{(\w+)\}/g, (_, k) => fact(k, 'tspan'));
 const T = (x, y, s, cls = '', anchor = 'start', raw = false, lp = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="${cls}" text-anchor="${anchor}"${lp ? ` data-lpath="${lp}"` : ''}>${raw ? s : esc(s)}</text>`;
@@ -73,12 +77,13 @@ const CH = {
     return svg(w, h, o.join(''), 'Line chart');
   },
   coef(c, w, h, P) {
-    const ml = Math.max(Math.round(w / 3), 500), mr = 250, mt = 14, mb = 96, pw = w - ml - mr, ph = h - mt - mb, lim = c.lim, X = v => ml + pw * (v + lim) / (2 * lim), rh = ph / c.rows.length, o = [];
+    const ml = Math.max(Math.round(w / 3), 500), mr = 250, mt = 14, mb = 96, pw = w - ml - mr, ph = h - mt - mb;
+    const xmin = c.xmin != null ? c.xmin : -c.lim, xmax = c.xmax != null ? c.xmax : c.lim, X = v => ml + pw * (v - xmin) / (xmax - xmin), rh = ph / c.rows.length, o = [];   // xmin/xmax: an asymmetric axis
     for (const t of c.ticks) o.push(L(X(t), mt, X(t), mt + ph, t === 0 ? 'zero' : 'grid'), T(X(t), mt + ph + 38, (t > 0 ? '+' : '') + String(t).replace('-', M), 'tick', 'middle'));
     o.push(T(ml + pw / 2, mt + ph + 82, c.axis, 'axlab', 'middle', false, `${P}.axis`));
-    c.rows.forEach((r, i) => { const y = mt + rh * (i + .5), s = r.focal ? 'b' : 'n';
+    c.rows.forEach((r, i) => { const y = mt + rh * (i + .5), s = r.focal ? 'b' : 'n', vtxt = r.se ? tx(`{${r.b}} ({${r.se}})`) : tx(`{${r.b}}`);
       o.push(`<g${step(r.at)}${sp(`${P}.rows.${i}`)}>` + T(0, y + 10, r.label, 'rowlab ' + s, 'start', false, `${P}.rows.${i}.label`) + L(X(V(r.lo)), y, X(V(r.hi)), y, 'under ' + s) + L(X(V(r.lo)), y, X(V(r.hi)), y, 'ci thick ' + s) +
-        `<circle cx="${X(V(r.b)).toFixed(1)}" cy="${y.toFixed(1)}" r="12" class="pt ${s}"/>` + T(w, y + 10, tx(`{${r.b}} ({${r.se}})`), 'val ' + s, 'end', true) + '</g>'); });
+        `<circle cx="${X(V(r.b)).toFixed(1)}" cy="${y.toFixed(1)}" r="12" class="pt ${s}"/>` + T(w, y + 10, vtxt, 'val ' + s, 'end', true) + '</g>'); });
     return svg(w, h, o.join(''), 'Coefficient plot');
   }
 };
@@ -97,8 +102,9 @@ function table(t, P, w) {
     t.rows.map((r, i) => `<tr class="${['focal', 'rule'].filter(k => r[k]).join(' ')}"${step(r.at)}${sp(`${P}.rows.${i}`)}><td data-lpath="${P}.rows.${i}.label">${esc(r.label)}</td>` +
       (r.text ? r.text.map(esc) : r.cells.map(cell)).map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
 }
-function paperfig(fg, st, k = 8) {
-  const [W0, H] = st.slots.paperfig, W = cols(W0, k), im = LX.IMG[fg.src]; if (!im) return `<div class="pf" style="width:${W}px;height:${H}px"></div>`;
+function paperfig(fg, st, k = 8, wide = false) {
+  const [W8, H8] = st.slots.paperfig, W = cols(W8, k), H = wide ? 520 : H8, im = LX.IMG[fg.src];
+  if (!im) return `<div class="pf" style="width:${W}px;height:${H}px"></div>`;
   const [cx, cy, cw, ch] = fg.crop || [0, 0, 1, 1], CW = cw * im.w, CH_ = ch * im.h, s0 = Math.min(W / CW, H / CH_), w0 = CW * s0, h0 = CH_ * s0, ox = (W - w0) / 2, oy = (H - h0) / 2;
   let style = `left:${ox.toFixed(1)}px;top:${oy.toFixed(1)}px;width:${w0.toFixed(1)}px;height:${h0.toFixed(1)}px;background-image:var(${im.v});background-size:${(im.w * s0).toFixed(1)}px ${(im.h * s0).toFixed(1)}px;background-position:${(-cx * im.w * s0).toFixed(1)}px ${(-cy * im.h * s0).toFixed(1)}px;`;
   const box = b => `left:${(b[0] * 100).toFixed(2)}%;top:${(b[1] * 100).toFixed(2)}%;width:${(b[2] * 100).toFixed(2)}%;height:${(b[3] * 100).toFixed(2)}%`;
@@ -137,8 +143,8 @@ function anchor(st, slot) {
 function logos(st, n) {
   return (LX.D.meta.logos || []).slice(0, n).map((l, k) => { const im = LX.IMG[st.ground === 'dark' && l.dark ? l.dark : l.file]; return im ? `<img class="logo" data-asset="logo.${k}" src="${im.uri}" alt="${esc(l.alt || '')}">` : ''; }).join('');
 }
-const el = (tag, x, path, cls) => { const [t, at] = it(x); return `<${tag}${step(at)}${sp(path)}${ed(path)}${cls ? ` class="${cls}"` : ''}>${rich(t)}</${tag}>`; };
-const li = (x, path) => { const [t, at] = it(x); return `<li${step(at)}${sp(path)}><span${ed(path)}>${rich(t)}</span></li>`; };
+const el = (tag, x, path, cls) => { const [t, at] = it(x); return `<${tag}${step(at)}${sp(path)}${ed(path, x)}${cls ? ` class="${cls}"` : ''}>${rich(t)}</${tag}>`; };
+const li = (x, path) => { const [t, at] = it(x); return `<li${step(at)}${sp(path)}><span${ed(path, x)}>${rich(t)}</span></li>`; };
 const slideRole = s => s.role || (s.hidden ? 'backup' : s.page_label === 'Q&A' ? 'qa' : 'main');
 const slideHidden = s => s.hidden ?? (slideRole(s) === 'backup');
 function presentationInfo(s, i) {
@@ -153,20 +159,21 @@ function slide(s, i, n, st) {
   const info = presentationInfo(s, i), secs = meta.sections || [], sec = secs[s.section] || '';
   const attrs = ` data-role="${info.role}" data-hidden="${info.hidden ? 1 : 0}" data-page-label="${esc(info.label)}" data-navigation="${meta.navigation === 'none' ? 'none' : 'auto'}" data-section-name="${esc(sec)}"`;
   if (Lr === 'title') { const lg = logos(st);
-    return `<section class="slide L-title" data-i="${i}" data-id="${esc(s.id)}" data-steps="0"${attrs}${say}><div class="art">${anchor(st, 'glyph_title')}</div><div class="words"><h1${ed('title')}>${rich(s.title)}</h1>` +
-      `<p class="sub"${ed('sub')}>${rich(s.sub || '')}</p><p class="by"${ed('by')}>${rich(s.by || '')}</p>${lg ? `<div class="logos">${lg}</div>` : ''}</div>${fingerprint(1)}<span class="pg title-page">${esc(info.label)}</span></section>`; }
+    return `<section class="slide L-title" data-i="${i}" data-id="${esc(s.id)}" data-steps="0"${attrs}${say}><div class="art">${anchor(st, 'glyph_title')}</div><div class="words"><h1${ed('title', s.title)}>${rich(s.title)}</h1>` +
+      `<p class="sub"${ed('sub', s.sub)}>${rich(s.sub || '')}</p><p class="by"${ed('by', s.by)}>${rich(s.by || '')}</p>${lg ? `<div class="logos">${lg}</div>` : ''}</div>${fingerprint(1)}<span class="pg title-page">${esc(info.label)}</span></section>`; }
   const nav = `<nav class="secnav" data-navigation-region aria-label="Talk sections">${secs.map((x, k) => `<span class="${k === s.section ? 'cur' : k < s.section ? 'done' : ''}"${k === s.section ? ' aria-current="step"' : ''}>${esc(x)}</span>`).join('')}</nav>`;
   const marker = sec ? `<nav class="section-marker" data-navigation-region aria-label="Current section"><span aria-current="step">${esc(sec)}</span></nav>` : '';
-  const head = `<header>${nav}<h2${ed('title')}>${rich(s.title)}</h2></header>`; let main = '';
-  const notes = () => `<div class="notes">${(s.notes || []).map((p, k) => el('p', p, `notes.${k}`)).join('')}`;
-  const LY = lay(s, st);
+  const head = `<header>${nav}<h2${ed('title', s.title)}>${rich(s.title)}</h2></header>`; let main = '';
+  const wide = Lr === 'paperfig' && s.wide && !st.fixed_layout;
+  const notes = () => `<div class="notes${wide && (s.notes || []).length > 1 ? ' two' : ''}">${(s.notes || []).map((p, k) => el('p', p, `notes.${k}`)).join('')}`;
+  const LY = wide ? {k: 12, cls: ' wide', attr: ''} : lay(s, st);
   if (Lr === 'fig') { const c = s.chart, [w0, h] = st.slots[c.kind === 'coef' ? 'coef' : 'fig'], w = cols(w0, LY.k);
-    main = `<figure>${CH[c.kind](c, w, h, 'chart')}<figcaption${ed('caption')}>${rich(s.caption || '')}</figcaption></figure>${notes()}</div>`; }
+    main = `<figure>${CH[c.kind](c, w, h, 'chart')}<figcaption${ed('caption', s.caption)}>${rich(s.caption || '')}</figcaption></figure>${notes()}</div>`; }
   else if (Lr === 'flow') main = `<div class="anchor">${anchor(st, 'glyph_flow')}</div><div class="right"><ol>${s.steps.map((p, k) => li(p, `steps.${k}`)).join('')}</ol>${s.note ? el('p', s.note, 'note', 'note') : ''}</div>`;
-  else if (Lr === 'models') { const [w, h] = st.slots.coef; main = `<figure>${CH.coef(s.chart, w, h, 'chart')}</figure>${table(s.table, 'table', w)}<p class="caption"${ed('caption')}>${rich(s.caption || '')}</p>`; }
-  else if (Lr === 'paperfig') main = `<figure>${paperfig(s.figure, st, LY.k)}</figure>${notes()}<p class="caption"><span${ed('caption')}>${rich(s.caption || '')}</span> <span class="credit">Source: ${esc(s.figure.source || '')}.</span></p></div>`;
+  else if (Lr === 'models') { const [w, h] = st.slots.coef; main = `<figure>${CH.coef(s.chart, w, h, 'chart')}</figure>${table(s.table, 'table', w)}<p class="caption"${ed('caption', s.caption)}>${rich(s.caption || '')}</p>`; }
+  else if (Lr === 'paperfig') main = `<figure>${paperfig(s.figure, st, LY.k, wide)}</figure>${notes()}<p class="caption"><span${ed('caption', s.caption)}>${rich(s.caption || '')}</span> <span class="credit">Source: ${esc(s.figure.source || '')}.</span></p></div>`;
   else if (Lr === 'close') { const qr = meta.link && LX.IMG.__qr;
-    main = `<ol>${s.points.map((p, k) => li(p, `points.${k}`)).join('')}</ol><div class="anchor">${anchor(st, 'glyph_close')}</div><div class="foot"><p class="refs"${ed('refs')}>${rich(s.refs || '')}</p>` +
+    main = `<ol>${s.points.map((p, k) => li(p, `points.${k}`)).join('')}</ol><div class="anchor">${anchor(st, 'glyph_close')}</div><div class="foot"><p class="refs"${ed('refs', s.refs)}>${rich(s.refs || '')}</p>` +
       (qr ? `<div class="qrbox"><p class="qrnote">${esc(meta.link_note || 'Scan the code to open the paper.')}</p><img class="qr" src="${qr.uri}" alt="QR code: ${esc(meta.link)}"></div>` : '') + '</div>'; }
   else main = `<p>Unknown layout ${esc(Lr)}</p>`;
   const stations = Array.from({length: info.total}, (_, k) => `<b class="${k < info.current-1 ? 'done' : k === info.current-1 ? 'cur' : ''}"></b>`).join('');
@@ -181,6 +188,13 @@ function deckHTML(slug) {
   return `<div class="deck s-${slug}" data-style="${slug}" style="${esc(tok)}">${patternSheet(slug)}${LX.D.slides.map((s, i) => slide(s, i, n, st)).join('')}</div>`;
 }
 function applyStep(sl, at) {
+  // Speaker notes, image paths and provenance are attributes, outside the slide text.
+  sl.lang = /[\u3400-\u9fff\uf900-\ufaff]/.test(sl.textContent) ? 'zh' : 'en';
+  sl.querySelectorAll('[data-sz]').forEach(el => {
+    el.style.fontSize = '';
+    const base = parseFloat(getComputedStyle(el).fontSize);
+    if (base > 0) el.style.fontSize = (base * sizeScale(+el.dataset.sz)).toFixed(2) + 'px';
+  });
   sl.dataset.at = at;
   sl.querySelectorAll('[data-step]').forEach(e => e.classList.toggle('off', +e.dataset.step > at));
   sl.querySelectorAll('[data-zoom]').forEach(e => e.classList.toggle('zoomed', at >= +e.dataset.zoom));

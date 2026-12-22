@@ -36,11 +36,11 @@ Read existing protocol and project state first. Ask only material unresolved des
 
 **If user brings ARS Stage 1 output**: detect `## Research Question Brief` and `## Methodology Blueprint` headings. Pre-populate settled fields and continue from the first unresolved decision; reuse unchanged prior approvals.
 
-**Output**: Structured protocol using `templates/study_protocol.md`.
+**Output**: Structured protocol using `../templates/study_protocol.md`.
 
 ### 2. ETHICS — IRB/Ethics Review Checklist
 
-Run `references/irb_ethics_checklist.md` — a structured checklist covering:
+Use `../references/irb_ethics_checklist.md` with existing project evidence:
 
 | Category | Key Items |
 |----------|-----------|
@@ -88,7 +88,7 @@ When user reports collection is complete:
 | Format | Authorized metadata indicate usable schema, units and identifiers | ready / repair needed / unknown |
 | Timeline | Record actual coverage and protocol deviations; assess relevance to the question | within plan / deviation / unresolved |
 
-**Output**: `study_status` in Markdown format (see SKILL.md Output Formats) + `data_readiness` section.
+**Output**: `study_status` with data readiness in `../templates/output_formats.md`.
 
 Report readiness for the named analysis and remaining restrictions. Unequal
 source counts, a smaller achieved sample, or delayed collection do not alone
@@ -113,13 +113,13 @@ ethics failures; do not infer full statistical validity from metadata.
    Preserve approved recruitment bounds and ethics/protocol decisions
 5. **Only `READY` may proceed to TRACK** — unresolved `ETHICS_PENDING` or `ETHICS_BLOCKED` items are hard gates
 
-These are in addition to SKILL.md Safety Rules (which apply to all modes).
+Apply the [participant data safeguards](../WORKFLOW.md#participant-data) throughout.
 
 ---
 
 ## Integration Points
 
-Routed from SKILL.md based on user input (human study keywords → this agent). Can receive pre-populated fields from plan mode or ARS Stage 1 output. After COLLECT, return to the main agent for the next authorized stage, or deliver study status when that is the requested scope.
+Use existing plan or ARS Stage 1 fields. After COLLECT, return to the main agent for the next authorized stage, or deliver study status when that is the requested scope.
 
 ---
 

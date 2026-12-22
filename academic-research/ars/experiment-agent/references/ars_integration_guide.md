@@ -12,31 +12,23 @@ story handoff, or equivalent project files. Match meaning rather than requiring
 exact heading strings. Ask only for missing information that changes execution.
 Carry existing C# and E# identifiers forward. A plan is not an observed result.
 
-## Producing ARS-Compatible Output
+## Verification Status
 
-All experiment-agent outputs include a **Material Passport** header (ARS Schema 9):
+The **Material Passport** tracks artifact integrity under
+[ARS Schema 9](../../shared/handoff_schemas.md#schema-9-material-passport-cross-stage-metadata).
+New artifacts start `UNVERIFIED`. ARS controls `VERIFIED`, `STALE` and
+`Integrity Pass Date`. Statistical analysis or reproduction alone cannot
+change these fields or authorize a stage skip. Treat older experiment-only
+labels as evidence about the run when importing prior reports.
 
-```markdown
-## Material Passport
+Report **experiment verification** separately in the existing evidence table
+or validation report for the specified result and version.
 
-- Origin Skill: experiment-agent
-- Origin Mode: [run | manage | validate | plan]
-- Origin Date: [ISO 8601 timestamp]
-- Verification Status: [UNVERIFIED | ANALYZED | VERIFIED]
-- Version Label: [exp_result_v1 | study_status_v1 | validation_v1 | code_plan_v1 | study_protocol_v1]
-```
-
-**Verification Status rules:**
-- `run` mode output → `UNVERIFIED` (results not yet validated)
-- `manage` mode output → `UNVERIFIED` (data collected but not analyzed)
-- `plan` mode output → `UNVERIFIED` (design artifact only; nothing has been executed yet)
-- `validate` mode output without a successful reproducibility re-run → `ANALYZED` (statistical interpretation completed, but execution-level verification is absent, not applicable, or failed)
-- `validate` mode output with a successful reproducibility re-run → `VERIFIED`
-- Only upgrade a prior `run` artifact to `VERIFIED` after a successful reproducibility re-run. If re-run is skipped, not applicable, partial, or fails, keep the original artifact at `UNVERIFIED` and attach the separate validation report.
-
-**Optional fields** (include when available):
-- `Integrity Pass Date`: timestamp when validate mode completed
-- `Upstream Dependencies`: version labels of artifacts this one depends on (e.g., if experiment used ARS Stage 1 RQ Brief)
+- `VERIFIED` only for a rerun meeting the declared reproduction criteria
+  across the full reported scope.
+- Otherwise `ANALYZED` if statistical interpretation was completed, or
+  `UNVERIFIED` if it was not. Preserve any failed, partial or inconclusive
+  [rerun verdict](reproducibility_protocol.md#step-4-verdict).
 
 ## Evidence Handoff
 
@@ -49,8 +41,7 @@ guarantee follows from a structurally complete table.
 For an experiment-backed claim, the main agent checks the exact result location
 and scope. Classify the implication in ordinary language: supported, needs a
 narrower claim, contradicted, or insufficient evidence. Preserve material contrary
-results and primary outcomes. Keep claim support separate from the passport's
-reproducibility status; an evidence-backed claim can still lack a rerun.
+results and primary outcomes. An evidence-backed claim can still lack a rerun.
 
 ## Authorized Continuation
 

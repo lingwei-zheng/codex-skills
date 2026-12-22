@@ -131,3 +131,15 @@
 .slide.lay.L-flow .anchor,.slide.lay.L-close .anchor{grid-column:var(--ac)!important;grid-row:1!important;justify-self:var(--aj,start)!important}
 .slide.lay.L-flow .right,.slide.lay.L-close ol{grid-column:var(--rc)!important;grid-row:1!important}
 .slide footer .sep{word-spacing:.12em}
+
+/* Chinese slides (lang set per slide by render.js): looser leading, automatic CJK–Latin spacing, no faux italics */
+.slide:lang(zh){line-height:1.46;text-autospace:normal}
+.slide:lang(zh) h2{line-height:1.24}
+.slide.L-title:lang(zh) h1{line-height:1.16;letter-spacing:normal}
+.slide:lang(zh) figcaption,.slide:lang(zh) .caption,.slide:lang(zh) .note,.slide:lang(zh) .sub{font-style:normal!important}
+/* wide paper figure: the figure spans all 12 columns, the notes sit under it */
+.slide.L-paperfig.wide .main{align-content:start;row-gap:18px;padding-top:20px}
+.slide.L-paperfig.wide figure{grid-column:1/-1;grid-row:1}
+.slide.L-paperfig.wide .notes{grid-column:1/-1;grid-row:2;padding-top:16px;border-top:1px solid var(--grid);gap:10px}
+.slide.L-paperfig.wide .notes.two{display:grid;grid-template-columns:1fr 1fr;column-gap:56px;row-gap:8px;align-items:start}
+.slide.L-paperfig.wide .notes.two .caption{grid-column:1/-1;margin-top:2px}

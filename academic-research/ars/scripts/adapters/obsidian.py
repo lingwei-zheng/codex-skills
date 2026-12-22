@@ -15,6 +15,7 @@ Usage:
 """
 from __future__ import annotations
 import argparse
+import datetime
 import re
 import sys
 import urllib.parse
@@ -35,6 +36,8 @@ from scripts.adapters._common import (  # noqa: E402
     write_rejection_log,
     parse_semicolon_names,
     ensure_unique_citekey,
+    publication_year,
+    strip_doi,
     now_iso,
 )
 
@@ -43,10 +46,10 @@ ADAPTER_VERSION = "1.0.0"
 
 SKIP_DIR_NAMES = {"_templates", ".obsidian"}
 
-RE_FRONTMATTER = re.compile(r"^---\n(.*?)\n---\n(.*)$", re.DOTALL)
+RE_FRONTMATTER = re.compile(r"^---\n(.*?)\n---(?:\n|\Z)(.*)$", re.DOTALL)
 RE_H1 = re.compile(r"^#\s+(.+)$", re.MULTILINE)
 RE_AUTHORS_LINE = re.compile(r"^\*\*Authors\*\*:\s*(.+)$", re.MULTILINE)
-RE_YEAR_LINE = re.compile(r"^\*\*Year\*\*:\s*((?:19|20)\d{2})\s*$", re.MULTILINE)
+RE_YEAR_LINE = re.compile(r"^\*\*Year\*\*:\s*(\d{4})\s*$", re.MULTILINE)
 RE_YEAR_IN_SOURCE = re.compile(r"((?:19|20)\d{2})")
 
 
@@ -68,9 +71,12 @@ def split_frontmatter(content: str) -> tuple[Any, str]:
     if not m:
         return None, content
     try:
-        fm = yaml.safe_load(m.group(1)) or {}
-    except yaml.YAMLError as exc:
+        fm = yaml.safe_load(m.group(1))
+    except (yaml.YAMLError, ValueError, OverflowError, AttributeError, LookupError) as exc:
+        # PyYAML can leak native exceptions for invalid dates and typed scalars.
         return _SENTINEL_MALFORMED, str(exc)
+    if fm is None:
+        fm = {}
     if not isinstance(fm, dict):
         return _SENTINEL_MALFORMED, f"frontmatter parsed as {type(fm).__name__}, expected mapping"
     return fm, m.group(2)
@@ -94,16 +100,12 @@ def _coerce_year(raw: Any) -> tuple[int | None, str | None]:
     """Try to parse year to int.
 
     Returns (year_int, None) on success, or (None, error_detail) on failure.
-    Accepts int directly, or a string whose first 4 characters parse as a
-    4-digit year (e.g. "2024", "2024-01", "2024-01-15" all yield 2024).
+    Accepts a year, an ISO date or a date/timestamp parsed by PyYAML.
     """
-    if isinstance(raw, int):
-        return raw, None
-    if isinstance(raw, str):
-        # Accept leading-year patterns: "2024", "2024-01", "2024-01-15" → 2024
-        candidate = raw.strip()[:4]
-        if len(candidate) == 4 and candidate.isdigit():
-            return int(candidate), None
+    candidate = raw.year if isinstance(raw, datetime.date) else raw
+    year = publication_year(candidate)
+    if year is not None:
+        return year, None
     return None, f"cannot parse year from {raw!r}"
 
 
@@ -139,7 +141,13 @@ def process_file(
     updated in-place when a new key is allocated.
     """
     rel = md_path.relative_to(vault_root)
-    raw = md_path.read_text(encoding="utf-8")
+    try:
+        raw = md_path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as exc:
+        return None, {
+            "source": str(rel), "reason": "invalid_field_format",
+            "detail": str(exc), "raw": str(rel),
+        }
     fm, body = split_frontmatter(raw)
 
     if fm is _SENTINEL_MALFORMED:
@@ -179,6 +187,13 @@ def process_file(
                 "raw": str(rel),
             }
 
+        try:
+            doi = strip_doi(fm.get("doi"))
+        except ValueError as exc:
+            return None, {
+                "source": str(rel), "reason": "invalid_field_format",
+                "detail": str(exc), "raw": str(rel),
+            }
         citation_key = ensure_unique_citekey(str(fm["citekey"]), existing)
 
         entry: dict[str, Any] = {
@@ -192,7 +207,9 @@ def process_file(
             "adapter_name": ADAPTER_NAME,
             "adapter_version": ADAPTER_VERSION,
         }
-        for opt in ("venue", "doi", "tags"):
+        if doi:
+            entry["doi"] = doi
+        for opt in ("venue", "tags"):
             if fm.get(opt):
                 entry[opt] = fm[opt]
         body_stripped = body.strip()
@@ -210,7 +227,7 @@ def process_file(
     authors = parse_semicolon_names(authors_line.group(1).strip()) if authors_line else None
     year: int | None = None
     if year_match:
-        year = int(year_match.group(1))
+        year = publication_year(year_match.group(1))
     elif fm is not None and fm.get("source"):
         ys = RE_YEAR_IN_SOURCE.search(str(fm["source"]))
         if ys:

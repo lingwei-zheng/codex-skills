@@ -25,6 +25,10 @@ those preferences cannot suppress findings or waive verification.
    sampling, reproducibility, ethics/access, evidence/claims and journal fit.
    Prioritize central claims, primary figures and load-bearing method choices.
    Evaluate the strongest plausible rejection risk, but do not manufacture one.
+   Check alleged omissions against the text and supplements. Judge literature
+   coverage as of the reviewed version. Treat later work as optional context
+   and avoid alleging omissions when dates are uncertain. Verify the identity
+   and relevance of any reference you recommend.
 4. Calibrate issue severity by consequence and fixability. Bind each critical
    or important issue to a page, section, figure, table, equation, supplement or
    exact claim; distinguish observed, inferred and unverifiable concerns.

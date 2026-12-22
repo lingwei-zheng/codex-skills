@@ -309,7 +309,7 @@ Before emitting any final converted artifact (LaTeX / DOCX / PDF), scan the inpu
 5. **Any `<!--anchor:none:` marker anywhere in the draft, regardless of the preceding ref status** (v3.7.3 codex round-8 F20 closure). A stale or skipped finalizer pass can leave `<!--ref:slug ok--><!--anchor:none:-->` in the draft — the ref status reads `ok` (so rule 4 passes) but the anchor is `none` (NO-LOCATOR). Since v3.7.3 makes `none` unacknowledgeable per Q5 (resolved), the formatter's terminal scan MUST refuse on the raw anchor pattern, not only on the finalized literal warning text. This is the belt-and-suspenders check against finalizer skip/stale paths.
 6. A literal `[HIGH-WARN-CLAIM-NOT-SUPPORTED]` annotation (v3.8 §3.6 8-row matrix; UNSUPPORTED + source-level defect_stage). The prose misrepresents the cited source — the L3 faithfulness failure v3.8 exists to catch. Mirrors v3.7.3 R-L3-1-A asymmetry — `/ars-mark-read` does NOT clear this; remediation is fixing the prose (re-cite, drop claim, or revise).
 7. A literal `[HIGH-WARN-NEGATIVE-CONSTRAINT-VIOLATION` annotation (v3.8 §3.6; UNSUPPORTED + negative_constraint_violation). The author explicitly declared "MUST NOT" against this scope; gate-refuses regardless of citation strength.
-8. A literal `[HIGH-WARN-FABRICATED-REFERENCE]` annotation (v3.8 §3.6; RETRIEVAL_FAILED + retrieval_existence + not_found). The retrieval API reports the cited reference does not exist — the detection surface is retrieval-side (not bibliography-metadata-side), so fabrication is a retrieval finding rather than a bibliographic-metadata finding.
+8. A literal `[HIGH-WARN-FABRICATED-REFERENCE]` annotation (v3.8 §3.6) blocks release for unresolved reference identity, including retrieval failure with `not_found`. The marker alone does not establish fabrication.
 9. A literal `[HIGH-WARN-CLAIM-AUDIT-ANCHORLESS` annotation (v3.8 §3.6; RETRIEVAL_FAILED + not_applicable + not_attempted). Defense-in-depth surface against finalizer skip/stale paths — anchor=`none` should have been blocked upstream by v3.7.3 R-L3-1-A; this row catches the cases where it slipped through.
 10. A literal `[HIGH-WARN-CONSTRAINT-VIOLATION-UNCITED` annotation (v3.8 §3.6; uncited sentence triggered VIOLATED against an MNC/NC). The entry-type split between `claim_audit_results[]` (with ref_slug) and `constraint_violations[]` (no ref_slug) is purely a schema-integrity artifact, NOT a severity downgrade — both gate-refuse with HIGH-WARN tier per spec §3.5 + §5. The formatter MUST check this annotation alongside rules 6-9; missing it would silently downgrade the explicit MUST-NOT declaration to LOW-WARN advisory.
 
@@ -323,7 +323,7 @@ When refusing, surface the unresolved markers to the user with their per-section
 - LOW-WARN (rule 4): run `/ars-mark-read <slug>` to acknowledge.
 - v3.8 HIGH-WARN-CLAIM-NOT-SUPPORTED (rule 6): rewrite the claim so it matches the cited source, or replace the citation with a source that does support the claim, or drop the claim. `/ars-mark-read` does NOT clear this — the verdict is a structural assertion about prose faithfulness, not an acknowledgment-eligible trust state (mirrors v3.7.3 R-L3-1-A asymmetry). v3.8 codex round-5 P2 closure: this row's remediation is the L3 fix the audit exists to surface, not source-acquisition.
 - v3.8 HIGH-WARN-NEGATIVE-CONSTRAINT-VIOLATION (rule 7): revise the claim to comply with the author-declared MUST NOT rule the violated_constraint_id names, or drop the claim, or — if the constraint itself is wrong — re-issue the writing-stage manifest with the constraint removed/edited. `/ars-mark-read` does NOT clear this — the author explicitly declared MUST NOT, so acknowledgment cannot override the declaration.
-- v3.8 HIGH-WARN-FABRICATED-REFERENCE (rule 8): the cited reference does not exist in the retrieval API. Either re-look up the reference (the citation may have a typo / wrong DOI / wrong year), replace it with a verified source, or drop the citation+claim pair. `/ars-mark-read` does NOT clear this — fabrication is the L3-1 failure mode v3.8 exists to surface.
+- v3.8 HIGH-WARN-FABRICATED-REFERENCE (rule 8): verify by title and author, correct confirmed metadata within scope and recheck. Preserve unresolved entries for review. `/ars-mark-read` cannot clear this gate.
 - v3.8 HIGH-WARN-CLAIM-AUDIT-ANCHORLESS (rule 9): defense-in-depth surface — the v3.7.3 finalizer should have caught this upstream. Remediation: same as MED-WARN-NO-LOCATOR (rule 3) — emit a `<!--anchor:<kind>:<value>-->` with `<kind>` ≠ `none`. `/ars-mark-read` does NOT clear this.
 - v3.8 HIGH-WARN-CONSTRAINT-VIOLATION-UNCITED (rule 10): same remediation as rule 7 (revise / drop / re-issue manifest). The entry-type split between cited (rule 7, claim_audit_result) and uncited (rule 10, constraint_violation) is a schema-integrity artifact only; the user-facing fix is identical.
 
@@ -810,7 +810,7 @@ Quality gate not passed ->
 | Source Agent | Received Content | Data Format |
 |-----------|---------|---------|
 | `draft_writer_agent` | Final Reviewed Draft | Markdown full text (passed peer review) |
-| `citation_compliance_agent` | Corrected Reference List + Citation Audit Report | Markdown Reference List + Audit table |
+| `citation_compliance_agent` | Citation Audit Report for the reviewed version | Markdown audit table |
 | `abstract_bilingual_agent` | Bilingual Abstracts + Keywords | Markdown (EN + zh-TW) |
 | `intake_agent` | Paper Configuration Record | Markdown table (output_format, target_journal, language) |
 | `peer_reviewer_agent` | Final Verdict (Accept) | Verdict confirmation |
@@ -825,7 +825,7 @@ Quality gate not passed ->
 
 ### Handoff Format Requirements
 
-- **Receiving citation_compliance_agent's Corrected Reference List**: Must be the final version; formatter does not modify citation content, only performs format conversion
+- Use the reference list in the final reviewed draft. Convert formatting only, preserving citation content and identifiers.
 - **Receiving abstract_bilingual_agent's Abstracts**: EN and zh-TW abstracts are inserted as independent blocks; content is not modified
 - **Final Reviewed Draft status confirmation**: Phase 7 must start only after peer_reviewer_agent gives an Accept verdict (unless user explicitly requests early formatting)
 

@@ -41,8 +41,10 @@ For the meaning of approved nodes and edges, read [semantic approval scope](../e
    - `verticalTree`, `horizontalTree`, or `radialTree` for hierarchies
    - `organic` for networks
    - `libavoid` only to reroute edges without moving nodes
-6. Validate XML structure and audit labels, nodes, and arrows against the figure
-   contract.
+6. Validate XML and compare labels, nodes and arrows with the figure contract.
+   In the rendered diagram, check arrowheads on short edges, space for long
+   labels and overlaps obscuring nodes or paths. If preview is unavailable,
+   report the visual check as pending.
 7. Deliver the native `.drawio` source. When requested and the Desktop CLI is
    available, also export PNG, SVG, or PDF with embedded diagram XML.
 8. Report absolute source and export paths. Do not silently flatten an editable

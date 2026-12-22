@@ -95,12 +95,14 @@ Before WebSearch-based verification, run a batch S2 API check on ALL references.
 |-----------|--------|
 | `S2_VERIFIED` | Proceed to A2 (bibliographic accuracy) — skip A1 WebSearch |
 | `S2_NOT_FOUND` | Proceed to A1 (WebSearch existence check) as normal |
-| `DOI_MISMATCH` | Flag as SERIOUS — possible DOI Misdirection (Compound Deception Pattern #5) |
+| `DOI_MISMATCH` | Check the title and authors independently in A1. Retain both records until resolved. |
 | `API_UNAVAILABLE` | Skip A0, proceed to A1 for all references |
 
-A0 is additive — it does not replace A1. The audit trail must record both A0 and A1 results.
+Record A0 and the A1 result or reason for skipping it.
 
 #### A1. Existence Check
+Apply the [source verification criteria](../../deep-research/agents/source_verification_agent.md#verification-outcome) before alleging fabrication.
+
 ```
 For each reference:
 1. WebSearch: author name + paper title + year
@@ -109,10 +111,10 @@ For each reference:
 
 Determination:
 - VERIFIED: Found credible source (publisher page, DOI, Google Scholar) confirming reference exists with matching bibliographic details
-- NOT_FOUND: Cannot find any match after 3 different search queries — suspected fabrication → MUST be flagged as SERIOUS issue
-- MISMATCH: Found a similar but different publication (different book, different pages, different authors) — suspected hallucinated mashup → MUST be flagged as SERIOUS issue and the correct publication details provided
+- NOT_FOUND: No confirmed match after three distinct searches. Record unavailable routes.
+- MISMATCH: The work or its identifier conflicts with the cited record. Show the evidence and any verified correction.
 
-⚠️ CRITICAL: There is NO "uncertain" or "difficult to verify" category. If you cannot positively verify a reference exists with its exact bibliographic details, it is either NOT_FOUND or MISMATCH. Both require correction.
+Both unresolved conditions remain SERIOUS and block passage. A failed lookup alone cannot justify deletion.
 ```
 
 #### A2. Bibliographic Accuracy

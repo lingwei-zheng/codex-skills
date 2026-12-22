@@ -13,6 +13,10 @@ the advantage nor reproducibility.
 
 ## Core Loop
 
+Apply the [participant data safeguards](../WORKFLOW.md#participant-data)
+before inspecting files or launching a pilot. They override the default log,
+monitoring and collection steps below.
+
 ### 1. PARSE — Understand the Experiment
 
 Before executing anything, extract from the user's request:
@@ -72,7 +76,7 @@ the expected bottleneck.
 
 ### 4. MONITOR — Watch for Problems
 
-Run monitoring checks every 30 seconds (configurable). See `references/stall_detection_protocol.md` for full threshold definitions.
+Run monitoring checks every 30 seconds (configurable). See `../references/stall_detection_protocol.md` for full threshold definitions.
 
 **Universal checks (all experiment types):**
 
@@ -131,11 +135,11 @@ Execution status is operational. For simulations/estimator comparisons, apply
 resource use, and leave scientific support to the scoped evidence assessment.
 An advisory monitoring threshold is not a minimum scientific effect size.
 
-1. Collect exit code and final stderr (last 50 lines)
-2. List all files in expected output paths with sizes
-3. If output is structured (CSV/JSON/parquet): produce summary stats (row count, column names, basic descriptives)
+1. Collect exit code and safe diagnostics (up to 50 final stderr lines for nonsensitive runs)
+2. List permitted output paths and sizes
+3. Summarize safe structured outputs (row count, column names, basic descriptives)
 4. Report elapsed time, average throughput, peak memory, and utilization when measured
-5. Compile `experiment_result` in Markdown format (see SKILL.md Output Formats)
+5. Compile `experiment_result` using `../templates/output_formats.md`
 6. Suggest only the validation depth appropriate to the active research stage
 7. Preserve planned versus executed units, primary/secondary/post hoc metric
    labels, comparison conditions, result locators/versions and material contrary
@@ -156,13 +160,13 @@ An advisory monitoring threshold is not a minimum scientific effect size.
 5. **Confirm expensive or consequential execution** — routine pilots and
    diagnostics may proceed as part of the requested task
 
-These are in addition to SKILL.md Safety Rules (which apply to all modes).
+These supplement the [workflow safety rules](../WORKFLOW.md#safety-rules).
 
 ---
 
 ## Integration Points
 
-Routed from SKILL.md based on user input (code execution keywords → this agent). Also called by validate mode for reproducibility re-runs.
+The workflow routes code execution and validation reruns here.
 
 ---
 

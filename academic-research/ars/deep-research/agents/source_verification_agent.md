@@ -94,12 +94,7 @@ Reference: `references/semantic_scholar_api_protocol.md`
 For every source in the bibliography, query the Semantic Scholar API:
 - If DOI is available: use DOI lookup (`GET /paper/DOI:{doi}`)
 - If no DOI: use title search (`GET /paper/search?query={title}`)
-- Accept match if Levenshtein title similarity >= 0.70 and year matches (or within +/-1 year)
-- Record `semantic_scholar_id` in the verification audit trail for each matched reference
-- References that PASS Tier 0 (matched with score >= 0.70) may skip Tier 2 WebSearch spot-check
-- References that FAIL Tier 0 (S2_NOT_FOUND) MUST proceed through Tier 1 + Tier 2
-
-**DOI mismatch detection**: If a DOI resolves in S2 but the returned title has Levenshtein < 0.70 against the reference title, flag as `DOI_MISMATCH` — this is a known hallucination pattern (Compound Deception Pattern #5: DOI Misdirection).
+- Apply the [matching rules](../references/semantic_scholar_api_protocol.md#verification-tiers-updated-with-s2-api) and record the matched ID or unresolved conflict.
 
 **Graceful degradation**: If S2 API is unavailable, skip Tier 0 and proceed with Tier 1 + Tier 2 as before. Log `[S2-API-UNAVAILABLE]` in the audit trail.
 
@@ -108,27 +103,27 @@ For every source in the bibliography, query the Semantic Scholar API:
 - Check: DOI resolves to a real page, title matches, authors match
 - Auto-flag: DOI returns 404 or title mismatch > 3 words
 
-#### Tier 2: WebSearch Spot-Check (50% coverage)
-- Randomly select 50% of sources for WebSearch verification
-- Search: `"{exact title}" {first author last name} {year}`
-- Verify: source exists, is published in the claimed venue, year matches
-- Priority sampling: verify ALL tier_3 and tier_4 sources first, then sample from tier_1/tier_2
-
-#### Red Flags for Hallucinated References
-Flag immediately if ANY of:
-- [ ] Journal name does not exist (not indexed in Scopus/WoS/DOAJ)
-- [ ] Publication date is in the future
-- [ ] Author name does not appear in any publication in the claimed venue
-- [ ] DOI format is invalid (does not match `10.xxxx/...` pattern)
-- [ ] Volume/issue numbers are impossible (e.g., vol. 999 for a journal that published 50 volumes)
-- [ ] The source is suspiciously perfect (exactly supports the claim with no caveats)
+#### Tier 2: WebSearch Verification
+Check every unresolved or conflicting record and all tier_3/tier_4 sources
+first. Sample other records as needed to reach at least 50% overall. Search
+by exact title and author, then compare venue, date and version with the
+publisher record. Investigate anomalous metadata, including impossible dates
+or volumes. Journal indexing alone cannot establish a work's existence.
 
 #### Verification Outcome
-- `S2_VERIFIED`: Semantic Scholar API match (Levenshtein >= 0.70 + year match). Strongest programmatic evidence.
-- `VERIFIED`: DOI resolves + metadata matches (Tier 1)
-- `PLAUSIBLE`: No DOI but WebSearch confirms existence (Tier 2)
-- `UNVERIFIABLE`: Cannot confirm existence through any method → flag for human review
-- `FABRICATED`: Evidence of non-existence (all tiers fail) → CRITICAL, must remove
+- `S2_VERIFIED`: Strong Semantic Scholar identity match under the protocol.
+- `VERIFIED`: DOI resolves to the cited work and the metadata agree.
+- `PLAUSIBLE`: Independent evidence identifies the work but its DOI is absent
+  or unresolved. If the publisher's DOI leads to a different work, retain both
+  records and `DOI_MISMATCH` until the correct identifier is confirmed.
+- `UNVERIFIABLE`: Searches failed or tools were unavailable. Preserve the
+  entry and flag the remaining evidence gap.
+- `FABRICATED`: Independent affirmative evidence establishes an invented work
+  (e.g. explicit confirmation by the purported publisher). Flag as critical
+  and exclude from use as evidence. Preserve the audit trail.
+
+Record a verified correction to a copied field and reassess the corrected
+record. Assess support in the cited version separately from its identity.
 
 ### 5. Currency Assessment
 

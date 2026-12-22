@@ -9,9 +9,9 @@
     "url": "https://github.com/mattpocock/skills.git",
     "ref": "84fdeffd12f2ee307994d1eb6feb48173b6e0502",
     "path": "skills/productivity/grill-me",
-    "reviewed_revision": "49dd158d1076134a641b33efb035946536778336",
-    "reviewed_date": "2026-10-17",
-    "integration_scope": "Yes accepts the recommended choice in yes/no questions. Explicit invocation and final confirmation retained; no automatic subagent rule adopted."
+    "reviewed_revision": "6634aff3416b6cd9cc6ac825ab68349096ff35eb",
+    "reviewed_date": "2026-12-22",
+    "integration_scope": "Confirm decisions after outstanding fact checks (#1574). Keep explicit invocation, affirmative recommendations and independent question rounds."
   },
   "codex_adaptation": "Inlines the upstream grilling primitive to avoid an unreliable nested-skill dependency while preserving explicit-only invocation."
 }

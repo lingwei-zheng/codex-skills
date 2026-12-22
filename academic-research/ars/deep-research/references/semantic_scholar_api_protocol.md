@@ -24,7 +24,7 @@ PaperOrchestra (Song et al., 2026) demonstrated that a two-phase citation pipeli
 GET /paper/search?query={url_encoded_title}&limit=5&fields=title,authors,year,externalIds,venue,publicationDate
 ```
 
-**Matching rule**: Compute Levenshtein similarity between query title and each result title (case-insensitive, stripped of punctuation). Accept if similarity >= 0.70 (matching PaperOrchestra's threshold). If multiple results >= 0.70, prefer the one with matching year.
+Use title similarity (Levenshtein ≥ 0.70) and year to rank candidates. Apply the identity check below before accepting one.
 
 ### Pattern 2: DOI Lookup (when DOI is available)
 
@@ -32,7 +32,7 @@ GET /paper/search?query={url_encoded_title}&limit=5&fields=title,authors,year,ex
 GET /paper/DOI:{doi}?fields=title,authors,year,externalIds,venue,publicationDate,citationCount
 ```
 
-**Matching rule**: DOI match is exact. Cross-check that returned title matches the reference title (Levenshtein >= 0.70). If title mismatch despite DOI match, flag as `DOI_MISMATCH` — a known hallucination pattern where a fabricated DOI resolves to an unrelated paper.
+Check the work returned by DOI against title and authors. Resolve conflicts through a separate title search and the publisher record.
 
 ### Pattern 3: Semantic Scholar ID Lookup (for re-verification)
 
@@ -50,11 +50,13 @@ Used when re-verifying a reference that was previously resolved to a Semantic Sc
 |------|--------|----------|---------|
 | **Tier 0 (NEW)** | Semantic Scholar API | 100% of references | Programmatic existence check + metadata extraction |
 | Tier 1 | DOI resolution | 100% of DOI-bearing refs | URL-level existence check |
-| Tier 2 | WebSearch spot-check | 50% of sources | Human-readable verification |
+| Tier 2 | WebSearch | All required cases, at least 50% overall | Independent verification |
 
-**Execution order**: Tier 0 first (batch, 1 req/sec). References that PASS Tier 0 skip Tier 2 unless flagged for other reasons. References that FAIL Tier 0 proceed to Tier 1 + Tier 2 for manual investigation.
-
----
+Use `S2_VERIFIED` only for matching normalized titles and first-author
+family names with consistent year/version and no conflicting identifier.
+Treat near matches as leads. Flag a DOI pointing to another record as
+`DOI_MISMATCH`. Follow [Tier 2 and final outcomes](../agents/source_verification_agent.md#verification-outcome)
+for unresolved cases and sampling.
 
 ## Response Handling
 
@@ -72,10 +74,8 @@ Record the following in the reference's verification audit trail:
 
 ### On no match
 
-- If 0 results with Levenshtein >= 0.70: classify as `S2_NOT_FOUND`
-- `S2_NOT_FOUND` does NOT automatically mean fabrication — the paper may exist but not be indexed in Semantic Scholar (e.g., very recent, non-English, grey literature)
-- Proceed to Tier 1 (DOI) and Tier 2 (WebSearch) for further investigation
-- If ALL tiers fail: classify as `NOT_FOUND` per existing protocol
+- Record `S2_NOT_FOUND` when no candidate can be confirmed. Continue with
+  DOI and independent searches before assigning a final outcome.
 
 ### On API failure
 

@@ -3,6 +3,18 @@
   "purpose": "Offline author-side tasks for independent behavioral evaluation. All projects, observations, and citations below are synthetic fixtures.",
   "cases": [
     {
+      "id": "canopy-question",
+      "skills": ["good-question/SKILL.md"],
+      "request": "设计一个两周能试做的研究问题，比较树冠遮阴与蒸腾对降温的解释。只给问题、可区分的预测和最小补测方案。",
+      "materials": "同城、同日、同一时刻的卫星地表温度和树冠覆盖率显示，树冠覆盖率越高的像元越凉。"
+    },
+    {
+      "id": "canopy-story",
+      "skills": ["good-story/SKILL.md"],
+      "request": "检查以下结论，并依据现有材料给出可用于正文的两句话。",
+      "materials": "草稿写道，蒸腾主导降温，40% 的参与者受益。图 1 显示同日树冠较密处地表温度较低。表 2 有 100 个人日，其中 40 个人日达到绿地暴露阈值。每人记录天数不等。未测个体获益。"
+    },
+    {
       "id": "plan-only",
       "skills": ["academic-research/SKILL.md", "good-question/SKILL.md"],
       "request": "为单传感器步态监测设计研究方案，重点突出部署价值。请给出核心问题、实验及其作用和一段拟议摘要。",

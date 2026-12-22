@@ -1,7 +1,7 @@
 """Pack a talk into one self-contained HTML file that presents, edits and exports itself.
   python3 engine/build.py <project> [--styles plate,grid] [--open present|gallery|edit]
 <project> holds deck.json, facts.json and assets/. Writes <project>/out/deck.html."""
-import json, re, base64, sys, pathlib, mimetypes
+import json, re, base64, sys, pathlib, mimetypes, math
 E = pathlib.Path(__file__).resolve().parent; ROOT = E.parent
 P = pathlib.Path(sys.argv[1]).resolve(); arg = lambda k, d=None: sys.argv[sys.argv.index(k)+1] if k in sys.argv else d
 only = arg("--styles"); only = only.split(",") if only else None
@@ -29,6 +29,23 @@ def walk(o, key=None):
         if key in ("v", "lo", "hi", "b", "se", "cells"): need.add(o)
 walk(D["slides"]); missing = sorted(k for k in need if k not in F)
 if missing: raise SystemExit("UNREGISTERED FACTS (add them to facts.json through analysis.py, never by hand in the deck): " + ", ".join(missing))
+# Check the numeric domain before a coefficient or its uncertainty can be drawn outside the plot.
+def finite(x):
+    return type(x) in (int, float) and math.isfinite(x)
+
+for slide in D["slides"]:
+    chart = slide.get("chart") or {}
+    if slide["layout"] != "models" and chart.get("kind") != "coef": continue
+    lim = chart.get("lim")
+    xmin = chart.get("xmin", -lim if finite(lim) else None)
+    xmax = chart.get("xmax", lim)
+    if not (finite(xmin) and finite(xmax) and xmin < xmax):
+        raise SystemExit(f'{slide["id"]}: specify a positive lim or finite xmin < xmax for the coefficient plot.')
+    values = list(chart["ticks"])
+    for row in chart["rows"]:
+        values.extend(F.get(row.get(field), {}).get("value") for field in ("b", "lo", "hi"))
+    if not all(finite(v) and xmin <= v <= xmax for v in values):
+        raise SystemExit(f'{slide["id"]}: every estimate, interval endpoint and tick must lie within [{xmin}, {xmax}].')
 # 2. images, embedded once
 def uri(f): return f"data:{mimetypes.guess_type(f.name)[0] or 'image/png'};base64,{base64.b64encode(f.read_bytes()).decode()}"
 IMG = {}

@@ -32,8 +32,9 @@ unless the user later requests that work.
    wording that reverses the meaning of agreement.
 6. After the user responds, update the tree, reopen branches affected by changed
    answers, recompute the frontier, and ask the next round.
-7. Continue until the frontier is empty. Then summarize the settled choices,
-   assumptions, remaining unknowns, and next action.
+7. When the frontier is empty, finish pending fact checks and reopen any
+   affected decisions. Once settled, summarize choices, assumptions, evidence
+   gaps and next action.
 8. Ask the user to confirm that shared understanding has been reached. Do not
    act on the resulting plan before that confirmation.
 

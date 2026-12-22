@@ -344,6 +344,8 @@ class TP5RetrievalPathways(_PipelineTestBase):
         self.assertEqual(e["audit_status"], "completed")
         self.assertEqual(e["defect_stage"], "retrieval_existence")
         self.assertEqual(e["ref_retrieval_method"], "not_found")
+        self.assertIn("unverified", e["rationale"])
+        self.assertNotIn("fabricat", e["rationale"].lower())
 
 
 # ---------------------------------------------------------------------------

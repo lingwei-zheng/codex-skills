@@ -17,7 +17,7 @@ function staticMode(mode) {
       const p = document.createElement('p'); p.className = 'hsay'; p.textContent = s.dataset.say || ''; pg.appendChild(p); }); return; }
   pageRule('@page{size:1920px 1080px;margin:0}');
   S.forEach(s => { const n = +s.dataset.steps;
-    if (mode === 'expand') for (let k = 0; k < n; k++) { const c = s.cloneNode(true); applyStep(c, k); s.before(c); }
+    if (mode === 'expand') for (let k = 0; k < n; k++) { const c = s.cloneNode(true); s.before(c); applyStep(c, k); }
     applyStep(s, n); });
 }
 function present(i = ST.i, at = 0) {

@@ -40,6 +40,9 @@ agent continue without reconstructing the task from chat history.
 ```markdown
 # Handoff
 
+As of <ISO 8601 date and time with UTC offset>. Recheck the active branch,
+artifact versions and pending actions against current files before resuming.
+
 ## Objective
 ## Current state
 ## Decisions and constraints

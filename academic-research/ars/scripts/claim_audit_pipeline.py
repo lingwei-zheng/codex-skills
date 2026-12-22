@@ -403,12 +403,12 @@ def _retrieval_failure_entry(
             "rationale": "Reference full text not retrievable (paywall / license-restricted access).",
         }
     elif method == "not_found":
-        # Fabricated reference — HIGH-WARN; INV-12.
+        # Unresolved identity retains the HIGH-WARN gate (INV-12).
         entry = {
             "judgment": "RETRIEVAL_FAILED",
             "audit_status": "completed",
             "defect_stage": "retrieval_existence",
-            "rationale": "Retrieval API reports the cited reference does not exist (suspected fabrication).",
+            "rationale": "No matching record found. Reference identity remains unverified.",
         }
     elif method == "audit_tool_failure":
         # Transient infrastructure outage — MED-WARN; INV-14.

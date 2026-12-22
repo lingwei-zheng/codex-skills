@@ -50,13 +50,22 @@ For each statistical result, assess:
 - Distinguish statistical precision from practical importance in context.
 
 **Confidence Interval:**
-- Interpret the interval for its actual estimand, confidence level, and method.
-  Investigate apparent disagreement with a p-value (different tests, sidedness,
-  or targets); neither automatically overrides the other
-- Width: narrow CI = precise estimate; wide CI = uncertain estimate
-- Asymmetric CI around point estimate → possible skewness
+- Investigate apparent p-value and interval conflicts by matching the estimand,
+  null value, confidence level and alpha, sidedness, method and multiplicity
+  adjustment. Report unresolved conflicts.
+- For nonsignificant results, use the interval to distinguish meaningful
+  effects excluded from those still plausible. Compare prespecified bounds
+  on the reported scale (null 0 for differences, 1 for ratios). Without
+  bounds, describe the range and label later benchmarks post hoc. Without
+  adequate uncertainty estimates, leave exclusion unresolved.
+- Never infer a trend from near-significance or substitute conventional
+  effect categories for meaningful thresholds. Claim equivalence only with
+  justified bounds and a valid equivalence procedure.
 
 **Assumption Checks:**
+
+Distinguish unassessed assumptions from demonstrated violations. Explain
+the consequence for the affected inference.
 
 | Test | Assumption or risk | Claim-triggered check |
 |------|-----------|----------|
@@ -185,7 +194,9 @@ defer non-decisive checks without capping essential validity checks.
 
 ## Relationship to ARS Logical Fallacies Catalog
 
-ARS `deep-research/references/logical_fallacies.md` contains a broader 32-type catalog covering formal, informal, and rhetorical fallacies. This guide's 11-type list focuses specifically on **statistical and methodological** fallacies relevant to experiment validation. 7 types overlap (Simpson's Paradox, Ecological Fallacy, Survivorship Bias, Base Rate Neglect, Regression to Mean, Correlation != Causation, Reverse Causality). When both skills are loaded, this guide takes precedence for experiment result validation; ARS's catalog applies to broader argument evaluation in paper review.
+Use this guide for statistical and methodological checks during experiment
+validation. Use the [ARS catalog](../../deep-research/references/logical_fallacies.md)
+for broader argument evaluation in paper review.
 
 **Severity mapping to ARS terminology**: experiment-agent's `RED_FLAG` corresponds to issues ARS would classify as requiring mandatory revision. `CAUTION` corresponds to issues ARS would flag for author attention. `NOTE` corresponds to optional commentary.
 
@@ -193,7 +204,7 @@ ARS `deep-research/references/logical_fallacies.md` contains a broader 32-type c
 
 ## Output Template
 
-See `templates/output_formats.md` "Validation Report" section for the Markdown template.
+See [Validation Report](../templates/output_formats.md#validation-report-from-validate-mode).
 
 ## Comparison And Author-Side Handoff
 

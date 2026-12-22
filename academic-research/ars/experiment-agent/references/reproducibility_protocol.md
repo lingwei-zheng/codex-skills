@@ -6,9 +6,9 @@ Successful execution, reproducibility and scientific contribution are separate.
 
 ## Applicability
 
-- **Applicable**: Any experiment with an executable command and recorded original results
+- **Applicable**: Authorized code with recorded original results, including analysis of existing participant data under the [participant data safeguards](../WORKFLOW.md#participant-data)
 - **Environment-sensitive but still comparable**: Hardware-dependent benchmarks, GPU training runs, OS-sensitive pipelines where the environment can be documented and approximately matched
-- **Not applicable**: Human studies, external API calls with non-deterministic responses, experiments whose original environment can no longer be reconstructed at all
+- **Not applicable**: Repeating participant recruitment or collection, external API calls with non-deterministic responses, experiments whose original environment can no longer be reconstructed at all
 - If not applicable, skip reproducibility verification and report: "Reproducibility: N/A — [reason]"
 
 ## Procedure
@@ -64,6 +64,9 @@ preclude deterministic replay when all relevant states are controlled.
   workloads, hardware and measurement uncertainty; otherwise timing is operational metadata
 
 **File comparison:**
+- For sensitive data, compare permitted aggregates or use authorized local code
+  to return only safe comparison results. Never print sample rows or raw diffs.
+  If only file metadata is available, report `CANNOT_VERIFY` for numerical claims.
 - Check required artifacts, schema, units, identifiers, and substantive content.
   Same-run replay should preserve expected record counts; independent datasets
   or stochastic outputs need their declared generation and inclusion rules
@@ -82,10 +85,9 @@ preclude deterministic replay when all relevant states are controlled.
 | `CANNOT_VERIFY` | Re-run or comparison could not be completed meaningfully |
 
 The verdict covers the declared comparison, not every possible research
-scenario. Do not shrink that scope post hoc to conceal a mismatch. Use
-`VERIFIED` only for an artifact/scope with a successful reproducibility rerun;
-stats-only interpretation stays `ANALYZED`. Partial reproduction cannot promote
-the whole artifact to verified or negate independent valid findings.
+scenario. Do not shrink that scope post hoc to conceal a mismatch. Apply the
+[verification status rules](ars_integration_guide.md#verification-status)
+to the declared scope. Retain independent valid findings.
 
 ## Edge Cases
 

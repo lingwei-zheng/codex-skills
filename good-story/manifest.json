@@ -7,9 +7,9 @@
   },
   "source_repository": {
     "url": "https://github.com/Rimagination/good-story.git",
-    "reviewed_revision": "978c44d977c6934f82923570ddfa0b7b0ef755c3",
-    "reviewed_date": "2026-09-16",
+    "reviewed_revision": "26c1311741c465c38f9a4c2f5474a8ba66fa3976",
+    "reviewed_date": "2026-12-22",
     "baseline_status": "Historical import revision was not recorded. The reviewed revision is not a claimed import baseline.",
-    "integration_scope": "Upstream content reviewed; existing local Codex routing and approval adaptations retained. This update changes local research continuity and evidence handoff guidance only."
+    "integration_scope": "Canopy cooling example adapted for the shared offline evaluation. Preserve local author-side routing and evidence handoffs."
   }
 }

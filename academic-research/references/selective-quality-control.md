@@ -43,8 +43,10 @@ a new analysis. For existing results, identify the checks actually performed
 without implying they were prespecified.
 
 Trace load-bearing claims through the figure or estimate to its source/version,
-sample and denominator, measure, units and uncertainty where relevant. Reuse
-existing evidence records. Read decisive source passages and actual command
+sample, measure, units and uncertainty where relevant. For proportions verify
+the numerator condition, eligible denominator, counting unit and weighting
+against the source. A share of person-days cannot establish a share of people.
+Reuse existing evidence records. Read decisive source passages and actual command
 outputs; handoffs should retain source locators, not just successive summaries.
 Report what each check establishes and any untested condition that could change
 the conclusion. A successful run, matching exports or passing test supports only
@@ -106,8 +108,10 @@ unless it creates unsupported content or contradicts the evidence.
 
 ## Evidence Reuse
 
-Reuse a verified citation ledger when source identity, version, and claim scope
-are unchanged. Re-verify decisive, changed, disputed, or time-sensitive claims.
+Reuse verified citations with unchanged source, version and claim scope.
+After revision, check added, removed or changed citations in both directions
+and recheck claims whose scope changed even if the citation stayed the same.
+Revisit disputed, time-sensitive or unsupported central claims.
 Never convert a bounded search into a universal novelty statement:
 
 - preferred: `Within the databases, dates, and terms searched, we found...`

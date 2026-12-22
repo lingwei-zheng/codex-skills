@@ -3,7 +3,7 @@ description: ARS academic-paper `citation-check` mode — citation error report
 model: sonnet
 ---
 
-Trigger the `academic-paper` skill in `citation-check` mode. Produces a citation error report (missing references, mismatched in-text citations, format errors). Fidelity spectrum, low oversight.
+Trigger the `academic-paper` skill in `citation-check` mode. Return a report on reference identity, claim support, cross-references and style. Leave the draft unchanged.
 
 Mode reference: `MODE_REGISTRY.md` § academic-paper.
-Skill entry: `academic-paper/SKILL.md`.
+Skill entry: `academic-paper/WORKFLOW.md`.

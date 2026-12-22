@@ -23,7 +23,7 @@ Defines monitoring thresholds for code_runner_agent. All thresholds are user-ove
 ### RESOURCE_ANOMALY
 
 - **What**: Memory usage growing unexpectedly
-- **Detection**: RSS memory via `ps aux` exceeds 3x the value recorded at process start
+- **Detection**: RSS for the monitored PID exceeds 3x the value recorded at process start
 - **Override**: User sets `memory_multiplier_limit`
 - **Action**: ADVISORY — possible memory leak, suggest investigation
 
@@ -65,7 +65,7 @@ folds, tiles, files, or iterations can be observed.
 - **What**: Experiment has exceeded maximum allowed duration
 - **Default**: 30 minutes
 - **Override**: User sets `timeout` at PARSE step
-- **Action**: MANDATORY — kill process (SIGTERM, then SIGKILL after 10s), collect stderr, report
+- **Action**: MANDATORY — notify, terminate (SIGTERM, then SIGKILL after 10s if needed) and report under the [participant data safeguards](../WORKFLOW.md#participant-data).
 
 ## Check Interval
 

@@ -9,11 +9,11 @@ Turn research into a coherent talk with readable evidence and a natural spoken a
 
 ## Local setup and upstream updates
 
-`LIB` is this folder. Use Python 3.10+ and install `requirements.txt` in a dedicated environment on each machine. Use the environment's Python wherever commands say `python3`. On Windows, reuse the environment at `$LIB/../../skill-envs/academic-niceslides/Scripts/python.exe` when present and set `$env:PYTHONUTF8 = '1'`. For local Chrome, set `ACADEMIC_NICESLIDES_CHROME` to the installed executable if it is not automatically found. If Chrome is unavailable, install Chromium with `python3 -m playwright install chromium`. Fonts are bundled.
+`LIB` is this folder. Use Python 3.10+ and install `requirements.txt` in a dedicated environment on each machine. Use the environment's Python wherever commands say `python3`. On Windows, reuse the environment at `$LIB/../../skill-envs/academic-niceslides/Scripts/python.exe` when present and set `$env:PYTHONUTF8 = '1'`. Use `ACADEMIC_NICESLIDES_CHROME` to override automatic Chrome detection. If Chrome is unavailable, install Chromium with `python3 -m playwright install chromium`. Fonts are bundled.
 
 Each talk has its own project outside this skill: `deck.json`, `facts.json`, `assets/`. Copy `examples/resume/` for the engine schema. Keep generated artifacts in the talk project.
 
-Upstream snapshot: [kingofwinter1994/academic_niceslides](https://github.com/kingofwinter1994/academic_niceslides/tree/b77c608a993e65ee44120a6eceeb708a2d8d39ed). Only when asked to refresh from upstream, stage the requested source with the skill installer and compare it with the installed version; preserve local features and per-machine setup. Local skill improvements do not require an upstream refresh.
+Based on [kingofwinter1994/academic_niceslides at b77c608](https://github.com/kingofwinter1994/academic_niceslides/tree/b77c608a993e65ee44120a6eceeb708a2d8d39ed). Selected changes through [5883c09](https://github.com/kingofwinter1994/academic_niceslides/tree/5883c093b3e892450cf316c723645788616961b9) cover Chinese input, line breaks, text sizing, coefficient plots and wide figures. When asked to refresh, compare staged sources with this local version and preserve the delivery workflow and per-machine setup.
 
 ## Establish the current task
 
@@ -37,10 +37,13 @@ Upstream snapshot: [kingofwinter1994/academic_niceslides](https://github.com/kin
 Top level: `{"meta": {...}, "slides": [...]}`. Layouts: `title`, `flow`, `fig`, `models`, `paperfig`, `close`; do not invent layout names. `paperfig` can contain sourced empirical figures or explicitly labeled conceptual diagrams. See `examples/resume/deck.json` for fields.
 
 - Displayed quantities use `{fact_id}`. Markup: `[a|term]` / `[b|term]` for series, `[c|citation]`, `[s|bold]`, `[e|accent]`, `[m|muted]`.
+- Titles and slide text accept strings or objects such as `{"t":"Study design\nField experiment","size":-1}`. Use Shift+Enter in the editor for a line break and Enter to finish editing. Optional size steps range from −4 to +3. Check legibility after resizing. Slide language follows the displayed text independently of speaker notes.
 - Chart kinds: `bars`, `lines`, `coef`. Preserve original estimates, intervals (including those crossing zero), units, ranges and grouping. Replot only from verified data/model output.
+- A `coef` chart accepts a symmetric `lim` or explicit `xmin` and `xmax` covering every tick and interval. Each row uses fact IDs for `b`, `lo` and `hi`. Omit `se` to display only the estimate beside its interval.
 - Reveals use `"at": n` on steps, notes, series, coefficient/table rows or `gap`/`sig`. Preserve existing animations; normally at most four meaningful clicks per slide.
 - Figures: `"figure": {"src", "source", "text_px", "crop": [x,y,w,h], "cover": [[x,y,w,h]], "focus": {"box": [x,y,w,h], "at": 1}}`. Coordinates are fractions; cover/focus refer to the crop. Keep relevant curves, intervals and group meanings intact. Cite the panel/subset clearly without editing history.
 - Layout: `"lay": {"side": "l"|"r", "split": 5–9, "valign": "start"|"center"|"end"}` on `fig`, `paperfig`, `flow`, `close`. Adjust label space and wrapping before reducing text size.
+- For a panoramic `paperfig`, set `"wide": true` on the slide to put the notes below the figure. This overrides `lay` on flexible layouts. Fixed layouts retain their style settings.
 - `meta.logos=[{"file","dark","alt"}]`: title logos and one consistent footer logo, preserving ratio and supplied colours. `meta.short`, `author`, `email`, `cite` control attribution; never invent contact details. `meta.link` adds a closing QR code; it need not be read aloud.
 - `meta.anchor={"kind":"image","src":"assets/..."}` reuses a content-based visual; omit when unsuitable.
 - `say` stores actual speaker notes. `meta.notes_format="spoken"` enforces the main three-section contract. Navigation, roles and timing are defined in [references/delivery.md](references/delivery.md).

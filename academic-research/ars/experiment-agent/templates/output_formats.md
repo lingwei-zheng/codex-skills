@@ -1,6 +1,8 @@
 # Output Format Templates
 
-All outputs use Markdown-based structured format with Material Passport for ARS compatibility. Planning templates in `code_experiment_plan.md` and `study_protocol.md` follow the same rule.
+Use the [verification status rules](../references/ars_integration_guide.md#verification-status)
+and [participant data safeguards](../WORKFLOW.md#participant-data) for all templates,
+including `code_experiment_plan.md` and `study_protocol.md`.
 
 ## Experiment Result (from run mode)
 
@@ -35,7 +37,7 @@ All outputs use Markdown-based structured format with Material Passport for ARS 
 
 ### Evidence Handoff
 
-| Claim / experiment ID | Planned vs actual measurement and conditions | Execution status / skip reason | Result locator and version | Observation and verification status |
+| Claim / experiment ID | Planned vs actual measurement and conditions | Execution status / skip reason | Result locator and version | Observation and experiment verification |
 |---|---|---|---|---|
 | [C# / E#] | [primary/secondary/exploratory; preserve original definition] | [executed/planned/skipped + reason] | [file plus table/row/metric] | [observed value; UNVERIFIED/ANALYZED/VERIFIED as justified] |
 
@@ -97,12 +99,13 @@ advantage; execution success does not establish a scientific claim.
 - Origin Skill: experiment-agent
 - Origin Mode: validate
 - Origin Date: [ISO 8601]
-- Verification Status: [ANALYZED | VERIFIED]
+- Verification Status: UNVERIFIED
 - Version Label: validation_v1
 
 ## Validation Report
 
 - **Source**: [exp_id | external | manual_study; result version and claim IDs when known]
+- **Experiment verification**: [UNVERIFIED | ANALYZED | VERIFIED, for the declared scope]
 - **Claim scope and confidence**: [SOLID | CAUTION | RED_FLAG, with reason per affected claim/branch]
 - **Hypothesis outcome**: [supported | not supported | insufficient evidence; not inferred from p-value alone]
 - **Next research action**: [proceed within scope / bounded check / stop route / decision needed; scientific reason]

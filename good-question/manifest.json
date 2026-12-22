@@ -8,6 +8,9 @@
   "source_repository": {
     "url": "https://github.com/Rimagination/good-question.git",
     "upstream_version": "0.2.0",
-    "source_revision": "5f30b182428af5f1581454996c423ac4549b3621"
+    "source_revision": "5f30b182428af5f1581454996c423ac4549b3621",
+    "reviewed_revision": "db3e25f4573c0dac2a84679106970a150eff3fe3",
+    "reviewed_date": "2026-12-22",
+    "integration_scope": "Canopy cooling example adapted for the shared offline evaluation. Preserve local study planning and approval boundaries."
   }
 }

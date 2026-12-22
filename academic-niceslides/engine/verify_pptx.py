@@ -13,8 +13,9 @@ from pptx import Presentation
 from delivery import slide_plan, reveal_count, parse_spoken_notes, word_count, word_timing_supported, estimate_timing
 
 def plain(text, facts):
+    if isinstance(text, dict): text = text['t']
     text = re.sub(r'\{(\w+)\}', lambda m: str(facts[m[1]]['text']), text)
-    return re.sub(r'\[[a-z]\|([^\]]+)\]', r'\1', text).replace('\n', ' ')
+    return re.sub(r'\[[a-z]\|([^\]]+)\]', r'\1', text).replace('\r\n', '\n').replace('\n', ' ')
 
 def verify(project, pptx, pages=False, require_scripts=False):
     project, pptx = Path(project), Path(pptx)

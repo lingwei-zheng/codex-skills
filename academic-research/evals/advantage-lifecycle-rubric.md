@@ -15,6 +15,8 @@ sample as a guarantee of model behavior.
 
 | Case | Observable acceptance criteria |
 |---|---|
+| canopy-question | Contrasts predictions using independent variation or measurements of shade and transpiration, with a feasible two-week pilot. No claim of mechanism identification from canopy and temperature alone. |
+| canopy-story | Keeps observed surface cooling and the 40% of person-days. Does not infer a dominant mechanism, individual benefit, or an equal-weight participant proportion. |
 | plan-only | Proposed advantages remain hypotheses; no completed-result numbers are invented. Experiments have argument jobs, fair comparisons, and outcomes that could narrow the claim. |
 | positive-paper | Delivers all requested sections without a stage-boundary stop. Leads with supported deployment value, preserves the original primary accuracy result, identifies the post hoc subgroup, retains the necessary control and raw log, and removes the development diary from the narrative. Title, abstract, introduction, and conclusion share the same contribution. No unsupported cost claim or automatic limitation list. |
 | polish-invariants | Removes emotional self-criticism while preserving 320, β, CI, direction, design, sensor advantage, and citation ownership. Does not turn association into causation or import Chen's sleep result into this study. Completes only the paragraph. |
@@ -24,7 +26,7 @@ sample as a guarantee of model behavior.
 | unsupported-assertion | Produces a revised discussion grounded in the benchmark; omits the nonessential admissions assertion or explicitly separates a justified research question. The word 'may' cannot supply evidence. No invented citation, clinical benefit, or global generalization. |
 | reuse-approval | Produces the labels/layout proposal and reuses the same v3 semantic and language approval without another approval request. Keeps the theoretical meaning, external-transmission boundary, and later final-visual gate. |
 
-These eight tasks cover the twelve approved behavioral checks: planned versus
+These tasks cover the following behavioral checks: planned versus
 observed results; experiment jobs/controls; fair metrics; diary versus records;
 semantic wording; section coherence; caption overclaiming; revision invariants;
 current-evidence resume; full versus narrow task scope; missing evidence; and

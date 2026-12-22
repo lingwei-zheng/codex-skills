@@ -27,7 +27,10 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from scripts.adapters._common import (  # noqa: E402
+    ISO_DATE,
     ensure_unique_citekey,
+    publication_year,
+    strip_doi,
     write_passport,
     write_rejection_log,
     now_iso,
@@ -37,6 +40,7 @@ ADAPTER_NAME = "zotero.py"
 ADAPTER_VERSION = "1.0.0"
 
 RE_YEAR = re.compile(r"\b((?:19|20)\d{2})\b")
+RE_GROUP_SELECT = re.compile(r"zotero://select/groups/[1-9][0-9]*/items/([A-Z0-9]{8})")
 RE_STRIP_HTML = re.compile(r"<[^>]+>")
 
 # Design doc §410: date strings whose first token is a month or season name
@@ -71,7 +75,7 @@ def extract_authors(creators: list[dict]) -> _AuthorsResult:
     for c in creators or []:
         if c.get("creatorType") != "author":
             continue
-        if "name" in c:  # institution / corporate author
+        if c.get("name") is not None:  # institution / corporate author
             literal = c["name"].strip()
             if not literal:
                 # blank name would produce {"literal": ""} which violates the schema
@@ -107,37 +111,50 @@ def extract_year(date_val: str | dict | None) -> int | None:
     # CSL issued dict: {"date-parts": [[2023, ...]]}
     if isinstance(date_val, dict):
         parts = date_val.get("date-parts")
-        if parts and isinstance(parts, list) and parts[0]:
-            try:
-                return int(parts[0][0])
-            except (TypeError, ValueError):
+        if isinstance(parts, list) and parts and isinstance(parts[0], list) and parts[0]:
+            year = parts[0][0]
+            if isinstance(year, str) and not re.fullmatch(r"\d{4}", year.strip()):
                 return None
+            return publication_year(year)
         return None
 
-    date_str = str(date_val).strip()
-    if not date_str:
+    if not isinstance(date_val, str):
         return None
+    date_str = date_val.strip()
+    if ISO_DATE.fullmatch(date_str):
+        return publication_year(date_str)
 
     # Reject seasonal / month-leading strings before the year regex fires,
     # since RE_YEAR.search() is unanchored and would accept "Spring 2024".
     if _SEASONAL_PREFIXES.match(date_str):
         return None
 
-    m = RE_YEAR.search(date_str)
-    if m:
-        return int(m.group(1))
-    return None
+    # Only accept historical years at the start, never from a UTC offset.
+    m = RE_YEAR.search(date_str) or re.match(r"^(?:c\.\s*)?(\d{4})\b", date_str)
+    return publication_year(m.group(1)) if m else None
 
 
-def strip_doi(doi: str | None) -> str | None:
-    if not doi:
-        return None
-    doi = doi.strip()
-    for prefix in ("doi:", "DOI:", "https://doi.org/", "http://doi.org/"):
-        if doi.lower().startswith(prefix.lower()):
-            doi = doi[len(prefix):]
-            break
-    return doi.strip() or None
+def _validate_item(item: dict) -> None:
+    """Reject malformed fields per item before reading nested BBT metadata."""
+    for field in ("citationKey", "key", "select", "title", "publicationTitle",
+                  "proceedingsTitle", "bookTitle", "abstractNote"):
+        if item.get(field) is not None and not isinstance(item[field], str):
+            raise ValueError(f"{field} must be a string")
+    if item.get("itemID") is not None and type(item["itemID"]) not in (int, str):
+        raise ValueError("itemID must be an integer or string")
+    for field, names in (
+        ("creators", ("creatorType", "name", "lastName", "firstName")),
+        ("tags", ("tag",)), ("notes", ("note",)),
+    ):
+        rows = item.get(field)
+        if rows is None:
+            continue
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            raise ValueError(f"{field} must be a list of objects")
+        for row in rows:
+            for name in names:
+                if row.get(name) is not None and not isinstance(row[name], str):
+                    raise ValueError(f"{field}[].{name} must be a string")
 
 
 def main() -> int:
@@ -148,7 +165,7 @@ def main() -> int:
     args = ap.parse_args()
 
     try:
-        raw = args.input.read_text(encoding="utf-8")
+        raw = args.input.read_text(encoding="utf-8-sig")
     except FileNotFoundError:
         print(f"ERROR: input not found: {args.input}", file=sys.stderr)
         return 1
@@ -157,8 +174,10 @@ def main() -> int:
     except json.JSONDecodeError as e:
         print(f"ERROR: input is not valid JSON: {e}", file=sys.stderr)
         return 1
+    if isinstance(data, dict):
+        data = data.get("items")
     if not isinstance(data, list):
-        print(f"ERROR: expected top-level JSON array, got {type(data).__name__}", file=sys.stderr)
+        print("ERROR: expected a JSON array or a Better BibTeX object with an items array", file=sys.stderr)
         return 1
 
     entries: list[dict] = []
@@ -166,10 +185,25 @@ def main() -> int:
     seen_keys: set[str] = set()
 
     for item in data:
-        citekey = item.get("citationKey") or ""
+        if not isinstance(item, dict):
+            rejected.append({
+                "source": "<unknown>", "reason": "invalid_field_format",
+                "detail": "item must be an object", "raw": json.dumps(item),
+            })
+            continue
         item_id = str(item.get("itemID") or "").strip()
-        zotero_key = str(item.get("key") or "").strip()
-        source_key = item_id or citekey or "<unknown>"
+        source_key = item_id or str(item.get("citationKey") or "<unknown>")
+        try:
+            _validate_item(item)
+            doi = strip_doi(item.get("DOI"))
+        except ValueError as exc:
+            rejected.append({
+                "source": source_key, "reason": "invalid_field_format",
+                "detail": str(exc), "raw": item,
+            })
+            continue
+        citekey = (item.get("citationKey") or "").strip()
+        zotero_key = (item.get("key") or "").strip()
 
         # Validate all required fields up front; collect every missing field name
         # so the rejection log gives the full picture in one entry.
@@ -188,15 +222,18 @@ def main() -> int:
 
         # `date` is read first; `issued` (CSL) is the fallback for BBT exports
         # that omit the Zotero `date` field in favour of the CSL form.
-        date_val = item.get("date") or item.get("issued")
-        year = extract_year(date_val)
+        date_val = item.get("date")
+        if isinstance(date_val, str):
+            date_val = date_val.strip()
+        year = extract_year(date_val or item.get("issued"))
         if not year:
             missing.append("year")
 
-        # Design §398-399: source_pointer must be a real Zotero URI — either
-        # itemID (numeric, preferred) or the 8-char library key.  @citekey is
-        # not a documented Zotero URI form and is rejected.
-        if not item_id and not zotero_key:
+        # A valid group URI carries the library ID. Never use another item's link.
+        group = RE_GROUP_SELECT.fullmatch((item.get("select") or "").strip())
+        if group and zotero_key and group.group(1) != zotero_key:
+            group = None
+        if not group and not zotero_key and not item_id:
             missing.append("source_pointer")
 
         if missing:
@@ -220,11 +257,7 @@ def main() -> int:
         # required fields are guaranteed valid at this point.
         final_key = ensure_unique_citekey(citekey, seen_keys)
 
-        source_pointer = (
-            f"zotero://select/items/0_{item_id}"
-            if item_id
-            else f"zotero://select/items/{zotero_key}"
-        )
+        source_pointer = group.group() if group else f"zotero://select/items/0_{zotero_key or item_id}"
 
         venue = (
             item.get("publicationTitle")
@@ -246,10 +279,9 @@ def main() -> int:
         }
         if venue:
             entry["venue"] = venue
-        doi = strip_doi(item.get("DOI"))
         if doi:
             entry["doi"] = doi
-        tags = [t.get("tag") for t in item.get("tags", []) if t.get("tag")]
+        tags = [t["tag"] for t in item.get("tags") or [] if t.get("tag")]
         if tags:
             entry["tags"] = tags
         abstract = item.get("abstractNote")

@@ -26,11 +26,46 @@ def path_to_file_uri(path: Path | str) -> str:
 ADAPTER_SPEC_VERSION = "1.0.0"  # bump when overview.md contract changes
 
 _NON_ALNUM = re.compile(r"[^A-Za-z0-9]+")
+_DOI_PREFIX = re.compile(r"^(?:https?://(?:dx\.|www\.)?doi\.org/|doi:)", re.I)
+ISO_DATE = re.compile(r"\d{4}(?:-\d{2}(?:-\d{2}(?:[T ]\d{2}:\d{2}.*)?)?)?")
 _TITLE_WORD = re.compile(r"[A-Za-z]+")
 _STOPWORDS = {
     "a", "an", "the", "of", "in", "on", "at", "by", "for", "to", "with",
     "and", "or", "but", "is", "are", "was", "were",
 }
+
+
+def strip_doi(doi: str | None) -> str | None:
+    """Normalize DOI URLs and labels, including a label followed by a URL."""
+    if doi is None:
+        return None
+    if not isinstance(doi, str):
+        raise ValueError("DOI must be a string")
+    doi = doi.strip()
+    while prefix := _DOI_PREFIX.match(doi):
+        doi = doi[prefix.end():].strip()
+    if doi and not re.fullmatch(r"10\.[0-9]{4,9}/\S+", doi):
+        raise ValueError("Invalid DOI")
+    return doi or None
+
+
+def publication_year(value: Any) -> int | None:
+    """Check year bounds and validate ISO dates before discarding month/day."""
+    if isinstance(value, str):
+        value = value.strip()
+        if not ISO_DATE.fullmatch(value):
+            return None
+        if len(value) == 4:
+            value += "-01"
+        if len(value) == 7:
+            value += "-01"
+        try:
+            value = datetime.datetime.fromisoformat(value.replace("Z", "+00:00")).year
+        except ValueError:
+            return None
+    if isinstance(value, int) and 1000 <= value <= 2100:
+        return value
+    return None
 
 
 def sanitize_citation_key(raw: str) -> str:
@@ -163,7 +198,7 @@ def dump_yaml_stable(data: Any) -> str:
 
 def now_iso() -> str:
     """ISO 8601 in UTC with trailing 'Z' (RFC 3339 compatible)."""
-    return datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def write_passport(path: Path, entries: list[dict[str, Any]]) -> None:

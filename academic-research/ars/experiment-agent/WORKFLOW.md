@@ -63,8 +63,8 @@ Help me design an experiment to test whether AI tools improve QA officer product
 |------|---------|-------|----------|
 | `run` | Execute code experiments + real-time monitoring | code_runner_agent | Fidelity |
 | `manage` | Manage human study workflow + progress tracking | study_manager_agent | Balanced |
-| `validate` | Statistical interpretation + reproducibility verification | SKILL.md (stats) + code_runner_agent (re-run) | Fidelity |
-| `plan` | Socratic dialogue to design experiments | SKILL.md direct | Originality |
+| `validate` | Statistical interpretation + reproducibility verification | Inline (stats) + code_runner_agent (re-run) | Fidelity |
+| `plan` | Socratic dialogue to design experiments | Inline | Originality |
 
 ## Mode Selection
 
@@ -97,11 +97,31 @@ For paper-facing evidence organization, use
 
 1. Detect intent from the current request, prior decisions, and available artifacts
 2. Code execution keywords → dispatch `code_runner_agent` (run mode)
-3. Human study keywords → dispatch `study_manager_agent` (manage mode)
+3. Recruitment or collection tracking → dispatch `study_manager_agent`. Route analysis of existing data by the requested operation.
 4. Validation keywords → enter validate mode (handled inline, see below)
 5. Design keywords → enter plan mode (handled inline, see below)
 
 ---
+
+## Participant data
+
+- **New collection** requires `READY` under the
+  [study manager](agents/study_manager_agent.md) ethics gate.
+  A rerun never authorizes recruitment or fresh collection.
+- **Existing records** may be processed by authorized local code within the
+  permitted use, access and applicable consent, ethics approval or exemption.
+  Reuse current project evidence. If coverage is unclear, defer only the
+  affected processing and continue independent checks.
+- **All modes** keep participant rows out of model and tool output. Before
+  opening files, use project records or code to identify safe aggregates.
+  Treat uncertain files as sensitive. Withhold identifiers, revealing paths,
+  GPS traces and small cells that could identify people.
+- **For participant runs**, including pilots and reruns, redirect stdout and
+  stderr to protected local logs or suppress them before launch. Monitor only
+  operational metadata. Keep raw logs out of tool responses, even on failure
+  or timeout. Return safe aggregates and sanitized diagnostics. If records
+  reach the model, stop reading that source and report the exposure without
+  quoting the data.
 
 ## validate Mode (Inline)
 
@@ -120,9 +140,9 @@ Two capabilities: **statistical interpretation** and **reproducibility verificat
    "11/11" count into evidence of validity. Report checked, deferred, and
    not-applicable items.
 
-4. **REPRODUCE** (optional, code experiments only) — If user provides executable command + original results, delegate to code_runner_agent for re-run, then compare. See `references/reproducibility_protocol.md`. Not applicable to human studies or non-rerunnable external systems.
+4. **REPRODUCE** — For an authorized rerun, delegate the recorded command to code_runner_agent and compare with the original results under `references/reproducibility_protocol.md`.
 
-5. **REPORT** — Produce validation report in Markdown structured format (see `templates/output_formats.md`). Use `Verification Status: ANALYZED` for stats-only or non-rerunnable cases, and `VERIFIED` only after a successful reproducibility re-run.
+5. **REPORT** — Use the validation report in `templates/output_formats.md` and the [experiment and integrity status rules](references/ars_integration_guide.md#verification-status).
 
 **Scope boundary**: validate mode records what the numbers support and flags
 applicable fallacies. The main agent then updates claim/evidence alignment and
@@ -206,7 +226,7 @@ Plan mode outputs use separate templates and also carry Material Passport:
 | 3 | Never auto-kill except hard timeout — notify before kill |
 | 4 | Monitor only user-specified output paths |
 | 5 | Never upload data to external services |
-| 6 | Never touch raw participant data — track metadata only (counts, rates) |
+| 6 | Apply [participant data safeguards](#participant-data) before reading, running or reporting. Study tracking uses metadata only. |
 | 7 | Never send notifications to study participants |
 | 8 | Sample-size planning uses justified assumptions and sensitivity to uncertainty; respect protocol, ethics, and resource limits |
 | 9 | Statistical interpretation is descriptive — does not draw conclusions for user |

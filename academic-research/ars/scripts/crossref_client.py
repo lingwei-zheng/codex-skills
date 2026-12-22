@@ -52,9 +52,15 @@ _ANONYMOUS_MIN_INTERVAL = 0.2
 
 
 def _extract_title(message_or_item: Mapping[str, Any]) -> str:
-    """Crossref returns `title` as a list of language variants. Take first or empty."""
-    titles = message_or_item.get("title") or []
-    return titles[0] if titles else ""
+    """Use a plain title or the first language variant, preserving missing titles."""
+    title = message_or_item.get("title")
+    if isinstance(title, list):
+        title = title[0] if title else None
+    if title is None:
+        return ""
+    if not isinstance(title, str):
+        raise CrossrefUnavailable("Crossref work title must be text")
+    return title
 
 
 def _extract_year(item: Mapping[str, Any]) -> int | None:
@@ -65,8 +71,14 @@ def _extract_year(item: Mapping[str, Any]) -> int | None:
         if not isinstance(val, dict):
             continue
         date_parts = val.get("date-parts")
-        if date_parts and date_parts[0]:
-            return date_parts[0][0]
+        if not isinstance(date_parts, list) or not date_parts:
+            continue
+        first = date_parts[0]
+        if not isinstance(first, list) or not first:
+            continue
+        year = first[0]
+        if type(year) is int and 1 <= year <= 9999:
+            return year
     return None
 
 
@@ -124,7 +136,10 @@ class CrossrefClient:
                     # not abort the whole backfill). Mirrors openalex_client.
                     try:
                         body = resp.read()
-                        return json.loads(body.decode("utf-8"))
+                        data = json.loads(body.decode("utf-8"))
+                        if not isinstance(data, dict) or not isinstance(data.get("message"), dict):
+                            raise CrossrefUnavailable("Crossref response has no message object")
+                        return data
                     except (
                         OSError,
                         http.client.HTTPException,
@@ -155,13 +170,15 @@ class CrossrefClient:
         raise CrossrefUnavailable("Crossref rate limit exhausted after retries")
 
     def doi_lookup_with_title_check(
-        self, doi: str, expected_title: str,
+        self, doi: str, expected_title: str | None,
     ) -> dict[str, Any] | None:
         """DOI lookup with mandatory Levenshtein 0.70 title cross-check.
 
         Returns the `message` dict if DOI hit AND title cross-check passes;
         None on 404 (miss), DOI_MISMATCH, or network success but no match.
         """
+        if not expected_title or not _normalize_title(expected_title):
+            return None
         data = self._get(f"/works/{doi}", {})
         if not data:  # 404 -> empty dict from _get
             return None
@@ -172,15 +189,21 @@ class CrossrefClient:
         return None  # DOI_MISMATCH
 
     def title_search(
-        self, title: str, year: int | None = None,
+        self, title: str | None, year: int | None = None,
     ) -> dict[str, Any] | None:
         """Title search with 0.70 similarity threshold + matching-year tiebreaker.
 
         Returns the best matching candidate dict from `message.items`,
         or None if no candidate meets the threshold.
         """
+        if not title or not _normalize_title(title):
+            return None
         data = self._get("/works", {"query.title": title, "rows": "5"})
-        candidates = data.get("message", {}).get("items", [])
+        if not data:
+            return None
+        candidates = data["message"].get("items")
+        if not isinstance(candidates, list) or not all(isinstance(c, dict) for c in candidates):
+            raise CrossrefUnavailable("Crossref search response has no list of works")
         scored = []
         for cand in candidates:
             cand_title = _extract_title(cand)

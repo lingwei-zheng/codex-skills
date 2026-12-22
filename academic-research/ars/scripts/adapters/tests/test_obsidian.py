@@ -149,6 +149,36 @@ def test_year_leading_4_digit_string_accepted(tmp_path, load_yaml):
     assert passport["literature_corpus"][0]["year"] == 2024
 
 
+def test_yaml_dates_at_eof_and_invalid_notes_in_same_batch(tmp_path, load_yaml):
+    vault = tmp_path / "vault"
+    vault.mkdir()
+    dates = {"leap": "2024-02-29", "timestamp": "2025-06-23T12:30:00Z",
+             "quoted": "'2023-06-23T12:30:00Z'"}
+    bad = {
+        "invalid": "2026-02-30", "bool": "true", "superscript": "'²⁰²⁴'",
+        "early": "999", "future": "2101", "broken": "!!timestamp none",
+        "invalidQuoted": "'2025-02-29'", "long": "'20240'",
+    }
+    for key, date in {**bad, **dates}.items():
+        (vault / f"{key}.md").write_text(
+            f"---\ncitekey: {key}\ntitle: T\nauthors: Li\nyear: {date}\n"
+            "doi: https://www.doi.org/10.1234/abc\n---", encoding="utf-8",
+        )
+    (vault / "damaged.md").write_bytes(b"\xff")
+    p, r = tmp_path / "out.yaml", tmp_path / "reject.yaml"
+    res = _run("--input", str(vault), "--passport", str(p), "--rejection-log", str(r))
+    assert res.returncode == 0, res.stderr
+    entries = load_yaml(p)["literature_corpus"]
+    assert {e["citation_key"]: e["year"] for e in entries} == {
+        "leap": 2024, "timestamp": 2025, "quoted": 2023,
+    }
+    assert all(e["doi"] == "10.1234/abc" and "user_notes" not in e for e in entries)
+    errors = {e["source"]: e["reason"] for e in load_yaml(r)["rejected"]}
+    assert set(errors) == {f"{key}.md" for key in bad} | {"damaged.md"}
+    assert errors["bool.md"] == "year_unparseable"
+    assert errors["invalid.md"] == errors["damaged.md"] == "invalid_field_format"
+
+
 def test_year_unparseable_is_rejected(tmp_path, load_yaml):
     """Convention A: year='not-a-year' (non-numeric string) must be rejected with year_unparseable."""
     vault = tmp_path / "v"

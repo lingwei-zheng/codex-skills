@@ -9,7 +9,7 @@ Enforces 8 invariants from spec §7:
   5. temporal_audit_results.yaml schema conformance + finding_kind closed list + per-kind required-field map (via oneOf)
   6. M3 IRON RULE block present in report_compiler_agent.md and draft_writer_agent.md (Task 22 implements lint of this)
   7. M6 Citation Provenance Protocol section present in timeline_extraction_agent.md (Task 21+22 implements)
-  8. bibliography_agent.md UNMODIFIED relative to v3.9.3 baseline (Task 8 implements sha256 guard)
+  8. bibliography_agent.md unchanged from the reviewed Codex baseline
 
 This Task 6 scaffold implements invariants 1, 4, 5 (schema conformance). Invariants 2, 6-8 are added in later tasks.
 
@@ -39,7 +39,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS = REPO_ROOT / "shared/contracts/passport"
 
 BIBLIOGRAPHY_AGENT_PATH = REPO_ROOT / "deep-research/agents/bibliography_agent.md"
-BIBLIOGRAPHY_AGENT_SHA256 = "1d34ef9cfcd26afebebd19ee199ff1c5b1d4364dd79a1a2de5e5220a060539f4"  # v3.9.3 baseline; F2 invariant per spec §3.4 + §3.6
+# Codex 3115ca9 adapts handoffs and source assessment only (upstream F2, §3.4/3.6).
+BIBLIOGRAPHY_AGENT_SHA256 = "f664de2c6291b2320f80fc0e03fd4db1b99863f6365a8cb8db5ba18396802bfa"
 
 
 def _validate(yaml_path: Path, schema_path: Path) -> list[str]:
@@ -91,13 +92,7 @@ def _check_supersession_cycles(timeline_path: Path) -> list[str]:
 
 
 def _check_bibliography_agent_unchanged() -> list[str]:
-    """Invariant 8: bibliography_agent.md must match v3.9.3 baseline sha256 (F2 boundary invariant).
-
-    Per spec §3.4 + §3.6 F2 closure: M6 citation provenance and M5-stub version-family awareness
-    are owned by timeline_extraction_agent, NOT bibliography_agent. This lint enforces the invariant
-    that bibliography_agent.md is unchanged in v3.9.4. If a future v3.x release legitimately modifies
-    bibliography_agent.md, the BIBLIOGRAPHY_AGENT_SHA256 constant above is updated in the same commit.
-    """
+    """Pin the reviewed bibliography role. Temporal provenance stays with timeline extraction."""
     if not BIBLIOGRAPHY_AGENT_PATH.exists():
         return [f"missing: {BIBLIOGRAPHY_AGENT_PATH}"]
     actual = hashlib.sha256(BIBLIOGRAPHY_AGENT_PATH.read_bytes()).hexdigest()

@@ -36,9 +36,9 @@
         "CHANGELOG.md",
         "LICENSE"
       ],
-      "reviewed_revision": "060cb3cbffc2ca1bdfb8f7c6d2ffa4883cf09b1a",
-      "reviewed_version": "v3.23.1 plus unreleased Windows path fixes",
-      "reviewed_date": "2026-10-17",
+      "reviewed_revision": "f6b881256be1b0eaefda74eb0d7e72d2b3c03bf5",
+      "reviewed_version": "v3.24.6 + 58 main commits",
+      "reviewed_date": "2026-12-22",
       "integration_scope": "Selected principles adapted into existing Codex workflows; commit remains the imported baseline, not a full upstream upgrade.",
       "selected_adaptations": [
         {
@@ -88,6 +88,18 @@
         {
           "upstream_reference": "#881",
           "scope": "Targeted Chinese APA author abbreviation, disambiguation, author-count and venue-specific ordering corrections; no universal Taiwan style or invented romanization."
+        },
+        {
+          "upstream_reference": "#1271 / #1160 / #1070 / #1127 / #1241 / #1259",
+          "scope": "Separate source identity, claim support and formatting. Limit edits to authorized work and recheck affected citations and denominators."
+        },
+        {
+          "upstream_reference": "#1005 / #1017 / #1109",
+          "scope": "Check omissions and suggested literature against the reviewed version in peer-review."
+        },
+        {
+          "upstream_reference": "#1298 / #1309 / #1314 / #988 / #1322 / #1327 / #1340 / #1337",
+          "scope": "Better BibTeX imports and item links, resilient Obsidian dates and Crossref metadata, with local Python 3.10 support."
         }
       ],
       "retained_local_boundaries": "Existing approval, validation, language, and cross-model opt-in rules; no new hooks, full upstream gate/schema stack, or inquiry ledger runtime."
@@ -99,10 +111,10 @@
       "included_paths": [
         "experiment-agent"
       ],
-      "reviewed_revision": "74c9835cada3d484dec2345c8319599780b7bc26",
-      "reviewed_version": "v1.2.0",
-      "reviewed_date": "2026-10-17",
-      "integration_scope": "Session-state restoration adapted as an on-demand study-management reference. Reuse existing project records; no concurrent-write runtime or claim of atomic locking. Statistical extraction autonomy with source locators adapted; no all-values confirmation, new strict state schema, ethics bypass, or generic scientific tolerance changes."
+      "reviewed_revision": "3b788b750081e8423f72e9bb99a9d1e25ea903c4",
+      "reviewed_version": "v1.2.0 + PR #10",
+      "reviewed_date": "2026-12-22",
+      "integration_scope": "Reuse project records and existing approvals. Protect participant data and logs, interpret intervals against prespecified thresholds, and keep reproduction results separate from ARS integrity status."
     }
   ],
   "excluded_patterns": [

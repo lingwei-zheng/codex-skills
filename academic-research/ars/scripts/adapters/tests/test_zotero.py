@@ -388,8 +388,58 @@ def test_zotero_key_used_as_source_pointer(tmp_path, load_yaml):
     entries = pp["literature_corpus"]
     assert len(entries) == 1
     # source_pointer must use the Zotero key, not @citekey
-    assert entries[0]["source_pointer"] == "zotero://select/items/ABCD1234"
+    assert entries[0]["source_pointer"] == "zotero://select/items/0_ABCD1234"
     assert "@" not in entries[0]["source_pointer"]
+
+
+def test_bbt_export_preserves_group_and_prefers_item_key(tmp_path, load_yaml):
+    item = {
+        "citationKey": "personal", "itemID": 42, "key": "ABCD1234",
+        "title": "Urban health", "creators": [{"creatorType": "author", "lastName": "Li"}],
+        "date": " ", "issued": {"date-parts": [["2024", 2, 29]]},
+        "DOI": "doi: https://dx.doi.org/10.1234/ABC",
+    }
+    group = "zotero://select/groups/456/items/ABCD1234"
+    records = [
+        item,
+        dict(item, citationKey="group", select=group),
+        dict(item, citationKey="groupOnly", key=None, itemID=None, select=group),
+        dict(item, citationKey="mismatch", select=group.replace("ABCD1234", "ZZZZ9999")),
+        dict(item, citationKey="legacy", key=None),
+    ]
+    src, p, r = tmp_path / "export.json", tmp_path / "out.yaml", tmp_path / "reject.yaml"
+    src.write_text(json.dumps({"config": {}, "items": records}), encoding="utf-8")
+    res = _run("--input", str(src), "--passport", str(p), "--rejection-log", str(r))
+    assert res.returncode == 0, res.stderr
+    assert load_yaml(r)["rejected"] == []
+    entries = load_yaml(p)["literature_corpus"]
+    assert {e["citation_key"]: e["source_pointer"] for e in entries} == {
+        "personal": "zotero://select/items/0_ABCD1234",
+        "group": group,
+        "groupOnly": group,
+        "mismatch": "zotero://select/items/0_ABCD1234",
+        "legacy": "zotero://select/items/0_42",
+    }
+    assert all(e["year"] == 2024 and e["doi"] == "10.1234/ABC" for e in entries)
+
+
+def test_bad_items_do_not_abort_zotero_batch(tmp_path, load_yaml):
+    item = {
+        "citationKey": "valid", "itemID": 42, "title": "Urban health",
+        "creators": [{"creatorType": "author", "lastName": "Li"}], "date": "2024",
+    }
+    bad = [
+        None, dict(item, creators=[None]), dict(item, title=[]), dict(item, tags=["tag"]),
+        dict(item, DOI="invalid"), dict(item, notes=[{"note": 42}]), dict(item, date="2025-02-29"),
+        *(dict(item, date={"date-parts": parts}) for parts in
+          ([True], ["2024"], [[True]], [[2024.1]], [[999]], [[2101]], [[{}]])),
+    ]
+    src, p, r = tmp_path / "export.json", tmp_path / "out.yaml", tmp_path / "reject.yaml"
+    src.write_text(json.dumps([*bad, item]), encoding="utf-8")
+    res = _run("--input", str(src), "--passport", str(p), "--rejection-log", str(r))
+    assert res.returncode == 0, res.stderr
+    assert [e["citation_key"] for e in load_yaml(p)["literature_corpus"]] == ["valid"]
+    assert len(load_yaml(r)["rejected"]) == len(bad)
 
 
 # ---------------------------------------------------------------------------

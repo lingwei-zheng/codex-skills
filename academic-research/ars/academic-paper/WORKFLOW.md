@@ -290,6 +290,11 @@ See `references/mode_selection_guide.md` for details.
 | `revision-coach` | "parse reviews" / "revision roadmap" / "I got reviewer comments" | 12 only | Revision Roadmap + optional Tracking Template + Response Letter Skeleton |
 | **`disclosure`** (v3.2) | **"AI disclosure for Nature" / "generate AI usage statement"** | **9 only** | **Venue-specific AI-usage disclosure paragraph(s) + placement instructions** |
 
+For an explicit citation repair, use the audit findings to revise only the
+authorized passages. After any revision (including Phase 6), apply
+[evidence reuse](../../references/selective-quality-control.md#evidence-reuse)
+before sending the final draft and matching audit to formatting.
+
 ### Quick Mode Selection Guide
 
 | Your Situation | Recommended Mode | Spectrum |
@@ -300,7 +305,7 @@ See `references/mode_selection_guide.md` for details.
 | Have a draft, received review feedback | `revision` | fidelity |
 | Have unstructured reviewer comments | `revision-coach` | balanced |
 | Just need an abstract | `abstract-only` | fidelity |
-| Need to check/fix citations | `citation-check` | fidelity |
+| Audit citations | `citation-check` (report only) | fidelity |
 | Need to convert format (LaTeX, DOCX) or citation style | `format-convert` | fidelity |
 | Want a systematic literature review paper | `lit-review` | fidelity |
 | Need a venue-specific AI-usage disclosure statement for submission | `disclosure` | fidelity |

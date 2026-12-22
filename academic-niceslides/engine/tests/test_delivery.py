@@ -84,6 +84,17 @@ class DeliveryTests(unittest.TestCase):
                 self.assertEqual(script.count('We examined the estimates.'),2)
                 self.assertNotIn('SOURCE',script)
 
+    def test_object_title_and_chinese_script_round_trip(self):
+        slide = self.deck['slides'][1]
+        slide['title'] = {'t': 'Study\n[s|design]', 'size': -1}
+        slide['say'] = NOTES.replace('We examined the estimates.', '我们检查了估计值。')
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            result = verify(folder, self.save_fixture(folder))
+            script = (folder/'deck-script.md').read_text(encoding='utf-8')
+            self.assertIn('## 2. Study design\n\n我们检查了估计值。', script)
+            self.assertIsNone(result['spoken_words'])
+
     def test_saved_notes_hidden_or_label_corruption_is_detected(self):
         for corruption in ('notes','hidden','label','section','order'):
             with tempfile.TemporaryDirectory() as d:
